@@ -7,7 +7,7 @@ import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
 import Textarea from '@/components/ui/Textarea'
-import SearchableSelect from '@/components/ui/SearchableSelect'
+import ClienteSelect from '@/components/ui/ClienteSelect'
 import NovoClienteRapidoModal from '@/components/ui/NovoClienteRapidoModal'
 import { Plus, Trash2, UserPlus, Calendar, DollarSign, List, X, Search } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -34,7 +34,6 @@ export default function OrcamentoForm({ orcamento }: OrcamentoFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [salvarComoLoading, setSalvarComoLoading] = useState<'rascunho' | 'enviado' | null>(null)
-  const [clientes, setClientes] = useState<{ id: string; nome: string }[]>([])
   type VeiculoOpcao = { id: string; placa: string; modelo: string }
   // Guarda de qual cliente são os veículos carregados: ao trocar de cliente, a lista some na hora
   const [veiculosCarregados, setVeiculosCarregados] = useState<{ clienteId: string; lista: VeiculoOpcao[] }>({ clienteId: '', lista: [] })
@@ -60,9 +59,6 @@ export default function OrcamentoForm({ orcamento }: OrcamentoFormProps) {
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.from('clientes').select('id, nome').order('nome').then(({ data }) => {
-      if (data) setClientes(data)
-    })
     supabase.from('catalogo_servicos')
       .select('id, nome, valor_padrao')
       .eq('ativo', true)
@@ -83,7 +79,6 @@ export default function OrcamentoForm({ orcamento }: OrcamentoFormProps) {
   }, [form.cliente_id])
 
   const handleClienteCriado = (novo: { id: string; nome: string }) => {
-    setClientes(prev => [...prev, novo].sort((a, b) => a.nome.localeCompare(b.nome)))
     setForm(prev => ({ ...prev, cliente_id: novo.id, veiculo_id: '' }))
   }
 
@@ -208,8 +203,7 @@ export default function OrcamentoForm({ orcamento }: OrcamentoFormProps) {
                   Cadastrar novo
                 </button>
               </div>
-              <SearchableSelect
-                options={clientes.map(c => ({ value: c.id, label: c.nome }))}
+              <ClienteSelect
                 value={form.cliente_id}
                 onChange={val => { setField('cliente_id', val); setField('veiculo_id', '') }}
                 placeholder="Selecione o cliente"

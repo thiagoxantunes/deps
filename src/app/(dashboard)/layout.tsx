@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Sidebar from '@/components/layout/Sidebar'
-import { diasAte } from '@/utils/data'
+import { diasAte, hojeBR } from '@/utils/data'
 import type { NotificacaoItem } from '@/types'
 
 async function getNotificacoes(): Promise<NotificacaoItem[]> {
@@ -54,6 +54,30 @@ async function getNotificacoes(): Promise<NotificacaoItem[]> {
       href: `/servicos/${p.id}`,
       diasRestantes: 0,
       valor: p.valor ?? undefined,
+    })
+  }
+
+  // Orçamentos enviados que passaram da validade sem resposta
+  const { data: orcamentos } = await supabase
+    .from('orcamentos')
+    .select('id, numero, validade, valor_total, cliente:clientes(nome)')
+    .eq('status', 'enviado')
+    .lt('validade', hojeBR())
+    .order('validade', { ascending: true })
+    .limit(20)
+
+  for (const o of orcamentos || []) {
+    const clienteRaw = o.cliente as unknown
+    const cliente = (Array.isArray(clienteRaw) ? clienteRaw[0] : clienteRaw) as { nome: string } | null
+    const dias = diasAte(o.validade as string)
+    notificacoes.push({
+      id: `orc_${o.id}`,
+      tipo: 'orcamento',
+      titulo: `Orçamento #${o.numero}`,
+      descricao: `Venceu há ${Math.abs(dias)} dia${Math.abs(dias) !== 1 ? 's' : ''} sem resposta — ${cliente?.nome || ''}`,
+      href: `/orcamentos/${o.id}`,
+      diasRestantes: dias,
+      valor: o.valor_total ?? undefined,
     })
   }
 

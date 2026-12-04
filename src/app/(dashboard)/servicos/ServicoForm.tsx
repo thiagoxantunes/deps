@@ -12,7 +12,7 @@ import toast from 'react-hot-toast'
 import type { Servico } from '@/types'
 import { CheckCircle, Clock, DollarSign, AlertCircle, UserPlus } from 'lucide-react'
 import NovoClienteRapidoModal from '@/components/ui/NovoClienteRapidoModal'
-import SearchableSelect from '@/components/ui/SearchableSelect'
+import ClienteSelect from '@/components/ui/ClienteSelect'
 import { revalidarServicos } from './actions'
 import { hojeBR } from '@/utils/data'
 
@@ -32,7 +32,6 @@ const STATUS_OPTIONS = [
 export default function ServicoForm({ servico, clienteId, veiculoId }: ServicoFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [clientes, setClientes] = useState<{ id: string; nome: string }[]>([])
   type VeiculoOpcao = { id: string; placa: string; modelo: string }
   // Guarda de qual cliente são os veículos carregados: ao trocar de cliente, a lista some na hora
   const [veiculosCarregados, setVeiculosCarregados] = useState<{ clienteId: string; lista: VeiculoOpcao[] }>({ clienteId: '', lista: [] })
@@ -58,22 +57,13 @@ export default function ServicoForm({ servico, clienteId, veiculoId }: ServicoFo
     servico?.tipo_servico ? !TIPOS_SERVICO.includes(servico.tipo_servico) : false
   )
 
-  const carregarClientes = () => {
-    const supabase = createClient()
-    supabase.from('clientes').select('id, nome').order('nome').then(({ data }) => {
-      if (data) setClientes(data)
-    })
-  }
-
   useEffect(() => {
-    carregarClientes()
     const supabase = createClient()
     supabase.from('contas_recebimento').select('id, nome, descricao').eq('ativo', true).order('nome')
       .then(({ data }) => { if (data) setContas(data) })
   }, [])
 
   const handleClienteCriado = (novo: { id: string; nome: string }) => {
-    setClientes(prev => [...prev, novo].sort((a, b) => a.nome.localeCompare(b.nome)))
     setForm(prev => ({ ...prev, cliente_id: novo.id, veiculo_id: '' }))
   }
 
@@ -207,9 +197,8 @@ export default function ServicoForm({ servico, clienteId, veiculoId }: ServicoFo
                 Cadastrar novo
               </button>
             </div>
-            <SearchableSelect
+            <ClienteSelect
               id="cliente_id"
-              options={clientes.map(c => ({ value: c.id, label: c.nome }))}
               value={form.cliente_id}
               onChange={val => { set('cliente_id', val); set('veiculo_id', '') }}
               placeholder="Selecione o cliente"

@@ -9,10 +9,7 @@ export default async function EditarVeiculoPage({ params }: { params: Promise<{ 
   const { id } = await params
   const supabase = await createClient()
 
-  const [{ data: veiculo }, { data: clientes }] = await Promise.all([
-    supabase.from('veiculos').select('*').eq('id', id).single(),
-    supabase.from('clientes').select('id, nome').order('nome'),
-  ])
+  const { data: veiculo } = await supabase.from('veiculos').select('*').eq('id', id).single()
 
   if (!veiculo) notFound()
 
@@ -27,7 +24,7 @@ export default async function EditarVeiculoPage({ params }: { params: Promise<{ 
           <p className="text-sm text-gray-500 dark:text-gray-400">{veiculo.placa}</p>
         </div>
       </div>
-      <VeiculoForm veiculo={veiculo as Veiculo} clientes={clientes || []} />
+      <VeiculoForm veiculo={veiculo as Veiculo} />
     </div>
   )
 }

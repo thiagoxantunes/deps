@@ -4,13 +4,12 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { ArrowRightLeft, UserPlus } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import Input from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
 import Textarea from '@/components/ui/Textarea'
-import SearchableSelect from '@/components/ui/SearchableSelect'
+import ClienteSelect from '@/components/ui/ClienteSelect'
 import NovoClienteRapidoModal from '@/components/ui/NovoClienteRapidoModal'
 import { hojeBR } from '@/utils/data'
 import { cn } from '@/utils/cn'
@@ -23,18 +22,21 @@ interface Props {
   clienteAtualId: string | null
   servicos: { id: string; label: string }[]
   recorrentesAtivos: number
+  /** Valores já preenchidos ao abrir (ex.: vindo do serviço de transferência) */
+  inicial?: { servicoId?: string; data?: string; clienteNovoId?: string }
+  /** Texto do botão */
+  rotulo?: string
 }
 
 type Recorrentes = 'passar' | 'desativar' | 'manter'
 
 export default function TransferirVeiculoButton({
-  veiculoId, placa, clienteAtualId, servicos, recorrentesAtivos,
+  veiculoId, placa, clienteAtualId, servicos, recorrentesAtivos, inicial, rotulo = 'Transferir',
 }: Props) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [modalClienteAberto, setModalClienteAberto] = useState(false)
   const [salvando, setSalvando] = useState(false)
-  const [clientes, setClientes] = useState<{ id: string; nome: string }[]>([])
   const [erros, setErros] = useState<Record<string, string>>({})
 
   const formInicial = {
@@ -49,11 +51,14 @@ export default function TransferirVeiculoButton({
   const [form, setForm] = useState(formInicial)
 
   const abrir = () => {
-    setForm({ ...formInicial, data: hojeBR() })
+    setForm({
+      ...formInicial,
+      data: inicial?.data || hojeBR(),
+      servicoId: inicial?.servicoId || '',
+      clienteNovoId: inicial?.clienteNovoId && inicial.clienteNovoId !== clienteAtualId ? inicial.clienteNovoId : '',
+    })
     setErros({})
     setAberto(true)
-    createClient().from('clientes').select('id, nome').order('nome')
-      .then(({ data }) => { if (data) setClientes(data) })
   }
 
   const set = <K extends keyof typeof form>(campo: K, valor: (typeof form)[K]) => {
@@ -66,7 +71,6 @@ export default function TransferirVeiculoButton({
     !form.ehCliente && form.recorrentes === 'passar' ? 'desativar' : form.recorrentes
 
   const handleClienteCriado = (novo: { id: string; nome: string }) => {
-    setClientes(prev => [...prev, novo].sort((a, b) => a.nome.localeCompare(b.nome)))
     set('clienteNovoId', novo.id)
   }
 
@@ -95,10 +99,6 @@ export default function TransferirVeiculoButton({
     router.refresh()
   }
 
-  const opcoesClientes = clientes
-    .filter(c => c.id !== clienteAtualId)
-    .map(c => ({ value: c.id, label: c.nome }))
-
   const opcoesRecorrentes: { value: Recorrentes; label: string; desc: string; disabled?: boolean }[] = [
     { value: 'passar', label: 'Passar para o novo dono', desc: 'Os alertas continuam, no nome do novo dono', disabled: !form.ehCliente },
     { value: 'desativar', label: 'Desativar', desc: 'Param os alertas de vencimento' },
@@ -109,7 +109,7 @@ export default function TransferirVeiculoButton({
     <>
       <Button variant="outline" size="sm" onClick={abrir}>
         <ArrowRightLeft className="w-4 h-4" />
-        Transferir
+        {rotulo}
       </Button>
 
       <Modal isOpen={aberto} onClose={() => !salvando && setAberto(false)} title={`Transferir ${placa}`} size="md">
@@ -159,9 +159,9 @@ export default function TransferirVeiculoButton({
                     Cadastrar novo
                   </button>
                 </div>
-                <SearchableSelect
+                <ClienteSelect
                   id="cliente_novo"
-                  options={opcoesClientes}
+                  excluirId={clienteAtualId}
                   value={form.clienteNovoId}
                   onChange={v => set('clienteNovoId', v)}
                   placeholder="Selecione o novo dono"

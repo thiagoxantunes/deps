@@ -10,7 +10,8 @@ import Textarea from '@/components/ui/Textarea'
 import { TIPOS_SERVICO, PERIODICIDADE_LABELS, PERIODICIDADE_MESES } from '@/utils/cn'
 import toast from 'react-hot-toast'
 import type { ServicoRecorrente } from '@/types'
-import { RefreshCw, Calendar, Bell, UserPlus, X, Check, ChevronDown } from 'lucide-react'
+import { RefreshCw, Calendar, Bell, UserPlus, X, Check } from 'lucide-react'
+import ClienteSelect from '@/components/ui/ClienteSelect'
 import { addMonths, format } from 'date-fns'
 
 interface RecorrenteFormProps {
@@ -181,7 +182,6 @@ function NovoClienteInline({ onSalvo, onCancelar }: NovoClienteFormProps) {
 export default function RecorrenteForm({ servico, clienteId }: RecorrenteFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [clientes, setClientes] = useState<{ id: string; nome: string }[]>([])
   type VeiculoOpcao = { id: string; placa: string; modelo: string }
   // Guarda de qual cliente são os veículos carregados: ao trocar de cliente, a lista some na hora
   const [veiculosCarregados, setVeiculosCarregados] = useState<{ clienteId: string; lista: VeiculoOpcao[] }>({ clienteId: '', lista: [] })
@@ -207,13 +207,6 @@ export default function RecorrenteForm({ servico, clienteId }: RecorrenteFormPro
     observacoes: servico?.observacoes || '',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
-
-  useEffect(() => {
-    const supabase = createClient()
-    supabase.from('clientes').select('id, nome').order('nome').then(({ data }) => {
-      if (data) setClientes(data)
-    })
-  }, [])
 
   const veiculos = veiculosCarregados.clienteId === form.cliente_id ? veiculosCarregados.lista : []
 
@@ -288,13 +281,10 @@ export default function RecorrenteForm({ servico, clienteId }: RecorrenteFormPro
 
   // Callback quando novo cliente é criado
   const handleClienteCriado = (novoCliente: { id: string; nome: string }) => {
-    setClientes(prev => [...prev, novoCliente].sort((a, b) => a.nome.localeCompare(b.nome)))
     set('cliente_id', novoCliente.id)
     setMostrarNovoCliente(false)
     if (errors.cliente_id) setErrors(prev => ({ ...prev, cliente_id: '' }))
   }
-
-  const clienteSelecionado = clientes.find(c => c.id === form.cliente_id)
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
@@ -321,41 +311,14 @@ export default function RecorrenteForm({ servico, clienteId }: RecorrenteFormPro
               )}
             </div>
 
-            {/* Select com busca ou dropdown */}
-            <div className="relative">
-              <select
+            {/* Busca o cliente no banco enquanto digita */}
+            {!mostrarNovoCliente && (
+              <ClienteSelect
                 value={form.cliente_id}
-                onChange={e => {
-                  set('cliente_id', e.target.value)
-                  set('veiculo_id', '')
-                }}
-                className={`w-full px-3 py-2 text-sm border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none pr-8 ${errors.cliente_id ? 'border-red-400' : 'border-gray-300 dark:border-gray-600'}`}
-              >
-                <option value="">Selecione o cliente...</option>
-                {clientes.map(c => (
-                  <option key={c.id} value={c.id}>{c.nome}</option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-            </div>
-
-            {errors.cliente_id && (
-              <p className="mt-1 text-xs text-red-500">{errors.cliente_id}</p>
-            )}
-
-            {/* Card do cliente selecionado */}
-            {clienteSelecionado && !mostrarNovoCliente && (
-              <div className="mt-2 flex items-center gap-2 px-3 py-2 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg">
-                <div className="w-6 h-6 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center flex-shrink-0">
-                  <span className="text-xs font-bold text-green-700 dark:text-green-400">
-                    {clienteSelecionado.nome[0].toUpperCase()}
-                  </span>
-                </div>
-                <span className="text-xs font-medium text-green-800 dark:text-green-300 truncate">
-                  {clienteSelecionado.nome}
-                </span>
-                <Check className="w-3.5 h-3.5 text-green-600 dark:text-green-400 ml-auto flex-shrink-0" />
-              </div>
+                onChange={v => { set('cliente_id', v); set('veiculo_id', '') }}
+                placeholder="Selecione o cliente..."
+                error={errors.cliente_id}
+              />
             )}
 
             {/* Formulário inline de novo cliente */}

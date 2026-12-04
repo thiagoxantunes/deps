@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Pencil, User, Car, Calendar, DollarSign, FileText, Paperclip, Clock, CheckCircle, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Pencil, User, Car, Calendar, DollarSign, FileText, Paperclip, Clock, CheckCircle, AlertCircle, ArrowRightLeft } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { Card, CardTitle } from '@/components/ui/Card'
 import { STATUS_LABELS, STATUS_COLORS, PAGAMENTO_STATUS_LABELS, PAGAMENTO_STATUS_COLORS, formatCurrency } from '@/utils/cn'
@@ -13,6 +13,8 @@ import MarcarPagoButton from './MarcarPagoButton'
 import MarcarConcluidoButton from './MarcarConcluidoButton'
 import ExcluirServicoButton from './ExcluirServicoButton'
 import WhatsAppServicoButton from '@/components/ui/WhatsAppServicoButton'
+import TransferirVeiculoButton from '../../veiculos/[id]/TransferirVeiculoButton'
+import { dataBR } from '@/utils/data'
 
 const PAGAMENTO_ICONS = {
   pago: CheckCircle,
@@ -36,6 +38,29 @@ export default async function ServicoDetailPage({ params }: { params: Promise<{ 
   const cliente = servico.cliente as { id: string; nome: string; telefone: string; cpf_cnpj: string } | null
   const veiculo = servico.veiculo as { id: string; placa: string; marca: string; modelo: string; ano: number } | null
   const conta = servico.conta as { id: string; nome: string } | null
+
+  // Serviço de transferência concluído com veículo e ainda sem transferência registrada:
+  // oferece registrar a transferência já preenchida
+  let ofertaTransferencia: { clienteAtualId: string | null; recorrentes: number } | null = null
+  if (
+    servico.status === 'concluido' &&
+    veiculo &&
+    /transfer[eê]ncia de propriedade/i.test(servico.tipo_servico)
+  ) {
+    const [{ data: v }, { count: jaRegistradas, error: erroTransf }, { count: recorrentes }] = await Promise.all([
+      supabase.from('veiculos').select('cliente_id, status_veiculo').eq('id', veiculo.id).single(),
+      supabase.from('veiculo_transferencias').select('id', { count: 'exact', head: true }).eq('servico_id', id),
+      supabase.from('servicos_recorrentes').select('id', { count: 'exact', head: true })
+        .eq('veiculo_id', veiculo.id).eq('ativo', true),
+    ])
+    if (v && !erroTransf && !jaRegistradas) {
+      ofertaTransferencia = {
+        clienteAtualId: v.status_veiculo === 'transferido' ? null : v.cliente_id,
+        recorrentes: recorrentes || 0,
+      }
+    }
+  }
+
   const PagIcon = PAGAMENTO_ICONS[servico.pagamento_status as keyof typeof PAGAMENTO_ICONS] || AlertCircle
 
   return (
@@ -122,6 +147,32 @@ export default async function ServicoDetailPage({ params }: { params: Promise<{ 
         </div>
         <MarcarConcluidoButton servicoId={id} concluido={servico.status === 'concluido'} />
       </div>
+
+      {/* Banner: registrar a transferência do veículo */}
+      {ofertaTransferencia && veiculo && (
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl border bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800">
+          <div className="flex items-center gap-3">
+            <ArrowRightLeft className="w-5 h-5 flex-shrink-0 text-orange-600 dark:text-orange-400" />
+            <div>
+              <p className="font-semibold text-sm text-orange-800 dark:text-orange-200">
+                Registrar a transferência do veículo {veiculo.placa}?
+              </p>
+              <p className="text-xs text-orange-700 dark:text-orange-300">
+                O serviço foi concluído. Registre o novo dono para manter o histórico do veículo.
+              </p>
+            </div>
+          </div>
+          <TransferirVeiculoButton
+            veiculoId={veiculo.id}
+            placa={veiculo.placa}
+            clienteAtualId={ofertaTransferencia.clienteAtualId}
+            recorrentesAtivos={ofertaTransferencia.recorrentes}
+            servicos={[{ id, label: `${servico.tipo_servico} — ${dataBR(servico.data_inicio)}` }]}
+            inicial={{ servicoId: id, data: servico.data_conclusao || undefined, clienteNovoId: servico.cliente_id }}
+            rotulo="Registrar transferência"
+          />
+        </div>
+      )}
 
       {/* Banner: status do pagamento (sempre visível) */}
       <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl border ${

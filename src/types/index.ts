@@ -158,7 +158,7 @@ export interface MensagemEnviada {
 
 export interface NotificacaoItem {
   id: string
-  tipo: 'recorrente' | 'pagamento'
+  tipo: 'recorrente' | 'pagamento' | 'orcamento'
   titulo: string
   descricao: string
   href: string

@@ -4,19 +4,22 @@ import Link from 'next/link'
 import { Plus, Car } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import VeiculosTable from './VeiculosTable'
+import Paginacao, { lerPagina } from '@/components/ui/Paginacao'
 
 export default async function VeiculosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; tipo?: string }>
+  searchParams: Promise<{ q?: string; tipo?: string; status?: string; pagina?: string }>
 }) {
   const params = await searchParams
   const supabase = await createClient()
+  const { pagina, de, ate } = lerPagina(params.pagina)
 
   let query = supabase
     .from('veiculos')
-    .select('*, cliente:clientes(id, nome)')
+    .select('*, cliente:clientes(id, nome)', { count: 'exact' })
     .order('created_at', { ascending: false })
+    .order('id')
 
   if (params.q) {
     const filtro = filtroBusca(params.q, CAMPOS_VEICULO)
@@ -27,7 +30,12 @@ export default async function VeiculosPage({
     query = query.eq('tipo', params.tipo)
   }
 
-  const { data: veiculos } = await query
+  if (params.status && ['ativo', 'antigo', 'transferido'].includes(params.status)) {
+    query = query.eq('status_veiculo', params.status)
+  }
+
+  const { data: veiculos, count } = await query.range(de, ate)
+  const total = count ?? veiculos?.length ?? 0
 
   return (
     <div className="space-y-6">
@@ -38,7 +46,7 @@ export default async function VeiculosPage({
             Veículos
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            {veiculos?.length || 0} veículo{(veiculos?.length || 0) !== 1 ? 's' : ''} cadastrado{(veiculos?.length || 0) !== 1 ? 's' : ''}
+            {total} veículo{total !== 1 ? 's' : ''} {params.q || params.tipo || params.status ? 'encontrado' : 'cadastrado'}{total !== 1 ? 's' : ''}
           </p>
         </div>
         <Link href="/veiculos/novo">
@@ -48,7 +56,8 @@ export default async function VeiculosPage({
           </Button>
         </Link>
       </div>
-      <VeiculosTable veiculos={veiculos || []} searchQuery={params.q || ''} tipoFilter={params.tipo || ''} />
+      <VeiculosTable veiculos={veiculos || []} searchQuery={params.q || ''} tipoFilter={params.tipo || ''} statusFilter={params.status || ''} />
+      <Paginacao basePath="/veiculos" params={params} pagina={pagina} total={total} />
     </div>
   )
 }

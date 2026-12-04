@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
+import ClienteSelect from '@/components/ui/ClienteSelect'
 import Textarea from '@/components/ui/Textarea'
 import { formatPlate } from '@/utils/cn'
 import toast from 'react-hot-toast'
@@ -15,7 +16,6 @@ import { Car, Archive, ArrowRightLeft } from 'lucide-react'
 interface VeiculoFormProps {
   veiculo?: Veiculo
   clienteId?: string
-  clientes?: { id: string; nome: string }[]
 }
 
 const ANO_OPTIONS = Array.from({ length: 40 }, (_, i) => {
@@ -31,7 +31,7 @@ const STATUS_VEICULO_OPTIONS = [
   { value: 'transferido', label: 'Transferido / Vendido', desc: 'Veículo vendido ou transferido para outra pessoa', icon: ArrowRightLeft, color: 'border-orange-400 bg-orange-50 dark:bg-orange-900/20', active: 'ring-2 ring-orange-400', iconColor: 'text-orange-600 dark:text-orange-400' },
 ]
 
-export default function VeiculoForm({ veiculo, clienteId, clientes = [] }: VeiculoFormProps) {
+export default function VeiculoForm({ veiculo, clienteId }: VeiculoFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({
@@ -108,16 +108,17 @@ export default function VeiculoForm({ veiculo, clienteId, clientes = [] }: Veicu
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 space-y-4">
         <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Dados do Veículo</h2>
 
-        {clientes.length > 0 && (
-          <Select
-            id="cliente_id"
-            label="Cliente *"
-            value={form.cliente_id}
-            onChange={e => set('cliente_id', e.target.value)}
-            options={clientes.map(c => ({ value: c.id, label: c.nome }))}
-            placeholder="Selecione o cliente"
-            error={errors.cliente_id}
-          />
+        {/* Dono só se escolhe no cadastro. Trocar de dono é pelo botão "Transferir" (guarda o histórico). */}
+        {!veiculo && (
+          <div>
+            <label htmlFor="cliente_id" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Cliente *</label>
+            <ClienteSelect
+              id="cliente_id"
+              value={form.cliente_id}
+              onChange={v => set('cliente_id', v)}
+              error={errors.cliente_id}
+            />
+          </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

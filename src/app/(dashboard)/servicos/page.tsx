@@ -6,19 +6,22 @@ import Link from 'next/link'
 import { Plus, FileText, TrendingDown } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import ServicosTable from './ServicosTable'
+import Paginacao, { lerPagina } from '@/components/ui/Paginacao'
 
 export default async function ServicosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; tipo?: string; ano?: string; mes?: string; dia?: string }>
+  searchParams: Promise<{ q?: string; status?: string; tipo?: string; ano?: string; mes?: string; dia?: string; pagina?: string }>
 }) {
   const params = await searchParams
   const supabase = await createClient()
+  const { pagina, de, ate } = lerPagina(params.pagina)
 
   let query = supabase
     .from('servicos')
-    .select('*, cliente:clientes(id, nome), veiculo:veiculos(placa, modelo)')
+    .select('*, cliente:clientes(id, nome), veiculo:veiculos(placa, modelo)', { count: 'exact' })
     .order('data_inicio', { ascending: false })
+    .order('id')
 
   if (params.q) {
     const filtro = filtroBusca(params.q, CAMPOS_SERVICO)
@@ -46,7 +49,7 @@ export default async function ServicosPage({
     query = query.gte('data_inicio', `${params.ano}-01-01`).lte('data_inicio', `${params.ano}-12-31`)
   }
 
-  const { data: servicos } = await query
+  const { data: servicos, count } = await query.range(de, ate)
 
   // Build human-readable date label for subtitle
   const MESES_LABEL = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
@@ -59,7 +62,7 @@ export default async function ServicosPage({
     dateLabel = ` em ${params.ano}`
   }
 
-  const total = servicos?.length || 0
+  const total = count ?? servicos?.length ?? 0
 
   return (
     <div className="space-y-6">
@@ -97,6 +100,7 @@ export default async function ServicosPage({
         mesFilter={params.mes || ''}
         diaFilter={params.dia || ''}
       />
+      <Paginacao basePath="/servicos" params={params} pagina={pagina} total={total} />
     </div>
   )
 }

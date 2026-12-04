@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card'
 import { formatCurrency } from '@/utils/cn'
 import SaidaDeleteButton from './SaidaDeleteButton'
 import { agoraBR } from '@/utils/data'
+import { buscarTodos } from '@/lib/supabase/paginar'
 
 const MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
@@ -41,13 +42,16 @@ export default async function SaidasPage({
     end = `${ano}-${m}-${String(lastDay).padStart(2, '0')}`
   }
 
-  const { data: saidas } = await supabase
+  // Lista do período inteiro (buscarTodos passa do limite de 1000), para o total bater
+  const saidas = await buscarTodos((de, ate) => supabase
     .from('saidas')
     .select('*, conta:contas_recebimento(id, nome)')
     .gte('data', start)
     .lte('data', end)
     .order('data', { ascending: false })
     .order('horario', { ascending: false })
+    .order('id')
+    .range(de, ate))
 
   const total = (saidas || []).reduce((s, r) => s + (r.valor || 0), 0)
 

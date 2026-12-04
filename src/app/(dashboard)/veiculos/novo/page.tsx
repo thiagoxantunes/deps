@@ -1,4 +1,3 @@
-import { createClient } from '@/lib/supabase/server'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import VeiculoForm from '../VeiculoForm'
@@ -9,8 +8,6 @@ export default async function NovoVeiculoPage({
   searchParams: Promise<{ cliente_id?: string }>
 }) {
   const params = await searchParams
-  const supabase = await createClient()
-  const { data: clientes } = await supabase.from('clientes').select('id, nome').order('nome')
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
@@ -23,7 +20,7 @@ export default async function NovoVeiculoPage({
           <p className="text-sm text-gray-500 dark:text-gray-400">Cadastre um veículo para o cliente</p>
         </div>
       </div>
-      <VeiculoForm clienteId={params.cliente_id} clientes={clientes || []} />
+      <VeiculoForm clienteId={params.cliente_id} />
     </div>
   )
 }

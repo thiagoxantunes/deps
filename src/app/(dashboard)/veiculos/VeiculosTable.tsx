@@ -36,9 +36,10 @@ interface VeiculosTableProps {
   veiculos: Veiculo[]
   searchQuery: string
   tipoFilter: string
+  statusFilter: string
 }
 
-export default function VeiculosTable({ veiculos, searchQuery, tipoFilter }: VeiculosTableProps) {
+export default function VeiculosTable({ veiculos, searchQuery, tipoFilter, statusFilter }: VeiculosTableProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [search, setSearch] = useState(searchQuery)
@@ -46,10 +47,11 @@ export default function VeiculosTable({ veiculos, searchQuery, tipoFilter }: Vei
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  const applyFilter = (q: string, tipo: string) => {
+  const applyFilter = (q: string, tipo: string, status: string = statusFilter) => {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
     if (tipo) params.set('tipo', tipo)
+    if (status) params.set('status', status)
     startTransition(() => router.replace(`${pathname}?${params.toString()}`))
   }
 
@@ -89,6 +91,16 @@ export default function VeiculosTable({ veiculos, searchQuery, tipoFilter }: Vei
           <option value="">Todos os tipos</option>
           <option value="carro">Carro</option>
           <option value="moto">Moto</option>
+        </select>
+        <select
+          value={statusFilter}
+          onChange={e => applyFilter(search, tipoFilter, e.target.value)}
+          className="text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">Todos os status</option>
+          <option value="ativo">Ativos</option>
+          <option value="antigo">Antigos</option>
+          <option value="transferido">Transferidos (não cliente)</option>
         </select>
       </div>
 

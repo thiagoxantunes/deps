@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import {
   Bell, RefreshCw, DollarSign, AlertTriangle, Clock,
-  CheckCircle2, X, Calendar, ChevronRight
+  CheckCircle2, X, Calendar, ChevronRight, ClipboardList
 } from 'lucide-react'
 import Link from 'next/link'
 import type { NotificacaoItem } from '@/types'
@@ -95,6 +95,30 @@ function ItemPagamento({ n, onClose }: { n: NotificacaoItem; onClose: () => void
   )
 }
 
+function ItemOrcamento({ n, onClose }: { n: NotificacaoItem; onClose: () => void }) {
+  return (
+    <Link
+      href={n.href}
+      onClick={onClose}
+      className="flex items-center gap-3 px-4 py-3 hover:bg-purple-50 dark:hover:bg-purple-900/10 transition-colors border-b border-gray-100 dark:border-gray-700/50 last:border-0"
+    >
+      <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0">
+        <ClipboardList className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{n.titulo}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{n.descricao}</p>
+        {n.valor ? (
+          <p className="text-xs font-semibold text-purple-600 dark:text-purple-400 mt-0.5">
+            {formatCurrency(n.valor)}
+          </p>
+        ) : null}
+      </div>
+      <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
+    </Link>
+  )
+}
+
 export default function NotificacoesDropdown({
   notificacoes,
   align = 'right',
@@ -118,6 +142,7 @@ export default function NotificacoesDropdown({
 
   const recorrentes = notificacoes.filter(n => n.tipo === 'recorrente')
   const pagamentos = notificacoes.filter(n => n.tipo === 'pagamento')
+  const orcamentos = notificacoes.filter(n => n.tipo === 'orcamento')
 
   const PANEL_WIDTH = 320
 
@@ -260,6 +285,36 @@ export default function NotificacoesDropdown({
                         className="text-xs text-orange-600 dark:text-orange-400 hover:underline font-medium flex items-center gap-1"
                       >
                         Ver todos os serviços
+                        <ChevronRight className="w-3 h-3" />
+                      </Link>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── SEÇÃO 3: Orçamentos vencidos sem resposta ── */}
+                {orcamentos.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between px-4 py-2 bg-purple-600 dark:bg-purple-700">
+                      <div className="flex items-center gap-2">
+                        <ClipboardList className="w-3.5 h-3.5 text-purple-100" />
+                        <p className="text-xs font-bold text-white uppercase tracking-wide">
+                          Orçamentos Vencidos
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-bold bg-purple-500 text-white px-1.5 py-0.5 rounded-full">
+                        {orcamentos.length}
+                      </span>
+                    </div>
+                    {orcamentos.map(n => (
+                      <ItemOrcamento key={n.id} n={n} onClose={() => setOpen(false)} />
+                    ))}
+                    <div className="px-4 py-2 bg-purple-50 dark:bg-purple-900/10">
+                      <Link
+                        href="/orcamentos?status=enviado"
+                        onClick={() => setOpen(false)}
+                        className="text-xs text-purple-600 dark:text-purple-400 hover:underline font-medium flex items-center gap-1"
+                      >
+                        Ver orçamentos enviados
                         <ChevronRight className="w-3 h-3" />
                       </Link>
                     </div>

@@ -5,34 +5,42 @@ import Link from 'next/link'
 import { Plus, ClipboardList } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import OrcamentosTable from './OrcamentosTable'
+import Paginacao, { lerPagina } from '@/components/ui/Paginacao'
 
 export default async function OrcamentosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string }>
+  searchParams: Promise<{ q?: string; status?: string; pagina?: string }>
 }) {
   const params = await searchParams
   const supabase = await createClient()
+  const { pagina, de, ate } = lerPagina(params.pagina)
+
+  // Busca no servidor (para funcionar com paginação):
+  // só números → número do orçamento; texto → nome do cliente
+  const q = (params.q || '').trim()
+  const buscaNumero = /^\d+$/.test(q) ? Number(q) : null
+  const buscaNome = q && buscaNumero === null ? q.replace(/["\\%_]/g, '') : ''
 
   let query = supabase
     .from('orcamentos')
-    .select('*, cliente:clientes(id, nome, telefone), veiculo:veiculos(placa, modelo)')
+    .select(
+      `*, cliente:clientes${buscaNome ? '!inner' : ''}(id, nome, telefone), veiculo:veiculos(placa, modelo)`,
+      { count: 'exact' },
+    )
     .order('created_at', { ascending: false })
+    .order('id')
 
   if (params.status) {
     query = query.eq('status', params.status)
   }
+  if (buscaNumero !== null) query = query.eq('numero', buscaNumero)
+  if (buscaNome) query = query.ilike('cliente.nome', `%${buscaNome}%`)
 
-  const { data: orcamentos } = await query
+  const { data: orcamentos, count } = await query.range(de, ate)
 
-  // Filtro por nome do cliente (client-side, simples)
-  const filtrados = (orcamentos || []).filter(o => {
-    if (!params.q) return true
-    const nome = (o.cliente?.nome || '').toLowerCase()
-    return nome.includes(params.q.toLowerCase()) || String(o.numero).includes(params.q)
-  })
-
-  const total = filtrados.length
+  const filtrados = orcamentos || []
+  const total = count ?? filtrados.length
 
   return (
     <div className="space-y-6">
@@ -58,6 +66,7 @@ export default async function OrcamentosPage({
         searchQuery={params.q || ''}
         statusFilter={params.status || ''}
       />
+      <Paginacao basePath="/orcamentos" params={params} pagina={pagina} total={total} />
     </div>
   )
 }
