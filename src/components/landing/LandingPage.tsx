@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { Bricolage_Grotesque, Inter } from 'next/font/google'
 import {
   ArrowRight, ArrowUpRight, MapPin, Phone, MessageCircle, FileCheck2, BadgeCheck, Plus, Navigation,
@@ -457,7 +456,6 @@ export default function LandingPage({ data }: { data: LandingData }) {
         <div className="border-t border-white/5">
           <p className="mx-auto max-w-6xl px-5 py-6 text-center text-xs text-zinc-600 sm:px-8">
             © {ano} Thiago Antunes Assessoria de Trânsito. Todos os direitos reservados.
-            <Link href="/auth/login" aria-label="Acesso ao sistema" className="ml-2 text-zinc-800 transition-colors hover:text-zinc-500">⚙</Link>
           </p>
         </div>
       </footer>
