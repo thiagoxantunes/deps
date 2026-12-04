@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { filtroBusca, CAMPOS_CLIENTE } from '@/lib/supabase/busca'
 import { formatPhone, cn } from '@/utils/cn'
 
-interface ClienteOpcao { id: string; nome: string; telefone?: string | null }
+interface ClienteOpcao { id: string; nome: string; telefone?: string | null; placa?: string }
 
 interface Props {
   id?: string
@@ -23,7 +23,7 @@ const LIMITE = 20
 
 /**
  * Seletor de cliente que busca no banco enquanto você digita
- * (nome, e-mail, CPF ou telefone), em vez de carregar todos os clientes.
+ * (nome, e-mail, CPF, telefone ou placa de um veículo), em vez de carregar todos os clientes.
  */
 export default function ClienteSelect({
   id, value, onChange, placeholder = 'Selecione o cliente', error, disabled, excluirId,
@@ -55,12 +55,27 @@ export default function ClienteSelect({
     let ativo = true
     const t = setTimeout(() => {
       setCarregando(true)
-      let q = createClient().from('clientes').select('id, nome, telefone').order('nome').limit(LIMITE)
+      const supabase = createClient()
+      let q = supabase.from('clientes').select('id, nome, telefone').order('nome').limit(LIMITE)
       const filtro = termo.trim() ? filtroBusca(termo, CAMPOS_CLIENTE) : null
       if (filtro) q = q.or(filtro)
-      q.then(({ data }) => {
+
+      // Parece placa (letras e números)? Busca também o dono do veículo
+      const placa = termo.toUpperCase().replace(/[^A-Z0-9]/g, '')
+      const parecePlaca = placa.length >= 3 && /[A-Z]/.test(placa) && /\d/.test(placa)
+      const qPlaca = parecePlaca
+        ? supabase.from('veiculos').select('placa, cliente:clientes(id, nome, telefone)').ilike('placa', `%${placa}%`).limit(10)
+        : Promise.resolve({ data: [] as { placa: string; cliente: unknown }[] })
+
+      Promise.all([q, qPlaca]).then(([clientes, veiculos]) => {
         if (!ativo) return
-        setOpcoes((data || []).filter(c => c.id !== excluirId))
+        const porPlaca: ClienteOpcao[] = []
+        for (const v of veiculos.data || []) {
+          const c = (Array.isArray(v.cliente) ? v.cliente[0] : v.cliente) as ClienteOpcao | null
+          if (c && !porPlaca.some(p => p.id === c.id)) porPlaca.push({ ...c, placa: v.placa })
+        }
+        const lista = [...porPlaca, ...(clientes.data || []).filter(c => !porPlaca.some(p => p.id === c.id))]
+        setOpcoes(lista.filter(c => c.id !== excluirId))
         setDestacado(0)
         setCarregando(false)
       })
@@ -144,7 +159,7 @@ export default function ClienteSelect({
               value={termo}
               onChange={e => setTermo(e.target.value)}
               onKeyDown={teclado}
-              placeholder="Nome, CPF ou telefone..."
+              placeholder="Nome, CPF, telefone ou placa..."
               className="flex-1 text-sm bg-transparent outline-none text-gray-900 dark:text-gray-100 placeholder:text-gray-400"
             />
             {carregando && <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />}
@@ -166,7 +181,11 @@ export default function ClienteSelect({
                   )}
                 >
                   <span className="truncate text-gray-900 dark:text-gray-100">{c.nome}</span>
-                  {c.telefone && <span className="text-xs text-gray-400 flex-shrink-0">{formatPhone(c.telefone)}</span>}
+                  {c.placa ? (
+                    <span className="text-[11px] font-mono font-semibold tracking-wider px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 flex-shrink-0">
+                      {c.placa}
+                    </span>
+                  ) : c.telefone && <span className="text-xs text-gray-400 flex-shrink-0">{formatPhone(c.telefone)}</span>}
                 </button>
               </li>
             ))}

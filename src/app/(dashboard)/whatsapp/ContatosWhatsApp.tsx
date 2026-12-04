@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { MessageCircle, Search } from 'lucide-react'
 import WhatsAppModal from '@/components/ui/WhatsAppModal'
 import type { MensagemTemplate } from '@/types'
+import { semAcento } from '@/lib/supabase/busca'
 
 interface ContatosWhatsAppProps {
   clientes: { id: string; nome: string; telefone: string; whatsapp: boolean }[]
@@ -15,7 +16,7 @@ export default function ContatosWhatsApp({ clientes }: ContatosWhatsAppProps) {
   const [clienteSelecionado, setClienteSelecionado] = useState<typeof clientes[0] | null>(null)
 
   const filtrados = clientes.filter(c =>
-    c.nome.toLowerCase().includes(search.toLowerCase()) ||
+    semAcento(c.nome).includes(semAcento(search)) ||
     c.telefone.includes(search)
   )
 

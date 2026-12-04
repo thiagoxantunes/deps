@@ -81,7 +81,7 @@ async function getNotificacoes(): Promise<NotificacaoItem[]> {
     notificacoes.push({
       id: `orc_${o.id}`,
       tipo: 'orcamento',
-      titulo: `Orçamento #${o.numero}`,
+      titulo: `Orçamento #${String(o.numero).padStart(4, '0')}`,
       descricao: `Venceu há ${Math.abs(dias)} dia${Math.abs(dias) !== 1 ? 's' : ''} sem resposta — ${cliente?.nome || ''}`,
       href: `/orcamentos/${o.id}`,
       diasRestantes: dias,

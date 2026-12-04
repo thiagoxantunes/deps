@@ -6,6 +6,7 @@ import { Plus, ClipboardList } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import OrcamentosTable from './OrcamentosTable'
 import Paginacao, { lerPagina, voltarSeForaDoLimite } from '@/components/ui/Paginacao'
+import { semAcento } from '@/lib/supabase/busca'
 
 export default async function OrcamentosPage({
   searchParams,
@@ -35,7 +36,7 @@ export default async function OrcamentosPage({
     query = query.eq('status', params.status)
   }
   if (buscaNumero !== null) query = query.eq('numero', buscaNumero)
-  if (buscaNome) query = query.ilike('cliente.nome', `%${buscaNome}%`)
+  if (buscaNome) query = query.ilike('cliente.busca', `%${semAcento(buscaNome)}%`)
 
   const { data: orcamentos, count } = await query.range(de, ate)
   voltarSeForaDoLimite('/orcamentos', params, pagina, orcamentos?.length ?? 0)

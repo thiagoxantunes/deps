@@ -140,7 +140,7 @@ export async function aprovarOrcamento(id: string) {
 
   const tipoServico = itens.length === 1
     ? itens[0].descricao
-    : `Orçamento #${orcamento.numero} (${itens.length} itens)`
+    : `Orçamento #${String(orcamento.numero).padStart(4, '0')} (${itens.length} itens)`
 
   const hoje = hojeBR()
 

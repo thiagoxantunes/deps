@@ -14,6 +14,7 @@ import toast from 'react-hot-toast'
 import { formatCurrency } from '@/utils/cn'
 import { criarOrcamento, atualizarOrcamento } from './actions'
 import type { Orcamento, OrcamentoItem } from '@/types'
+import { semAcento } from '@/lib/supabase/busca'
 
 interface OrcamentoFormProps {
   orcamento?: Orcamento & { itens: OrcamentoItem[] }
@@ -113,7 +114,7 @@ export default function OrcamentoForm({ orcamento }: OrcamentoFormProps) {
   }
 
   const catalogoFiltrado = catalogo.filter(c =>
-    c.nome.toLowerCase().includes(pickerBusca.toLowerCase())
+    semAcento(c.nome).includes(semAcento(pickerBusca))
   )
 
   const parseValor = (s: string) => {

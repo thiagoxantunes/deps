@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { ChevronDown, Search, X } from 'lucide-react'
 import { cn } from '@/utils/cn'
+import { semAcento } from '@/lib/supabase/busca'
 
 interface Option {
   value: string
@@ -40,7 +41,7 @@ export default function SearchableSelect({
   const selected = options.find(o => o.value === value)
 
   const filtered = options.filter(o =>
-    o.label.toLowerCase().includes(search.toLowerCase())
+    semAcento(o.label).includes(semAcento(search))
   )
 
   // Fecha ao clicar fora
