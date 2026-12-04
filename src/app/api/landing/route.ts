@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 
 // GET: público — apenas leitura da configuração da landing page
@@ -35,6 +36,8 @@ export async function POST(req: NextRequest) {
       .upsert({ id: 1, data: body, updated_at: new Date().toISOString() })
 
     if (error) throw error
+    // Atualiza a landing (que fica em cache) na hora
+    revalidatePath('/')
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('[landing/route] POST error:', err)

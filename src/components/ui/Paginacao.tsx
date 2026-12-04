@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
@@ -10,6 +11,24 @@ export function lerPagina(valor: string | undefined) {
   const pagina = Number.isFinite(n) && n > 0 ? n : 1
   const de = (pagina - 1) * POR_PAGINA
   return { pagina, de, ate: de + POR_PAGINA - 1 }
+}
+
+function montarHref(basePath: string, params: Record<string, string | undefined>, p: number) {
+  const sp = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v && k !== 'pagina') sp.set(k, v)
+  if (p > 1) sp.set('pagina', String(p))
+  const qs = sp.toString()
+  return qs ? `${basePath}?${qs}` : basePath
+}
+
+/**
+ * Página pedida passou do fim (ex.: ?pagina=9 com 2 páginas):
+ * volta para a primeira página mantendo os filtros.
+ */
+export function voltarSeForaDoLimite(
+  basePath: string, params: Record<string, string | undefined>, pagina: number, linhas: number,
+) {
+  if (pagina > 1 && linhas === 0) redirect(montarHref(basePath, params, 1))
 }
 
 interface Props {
@@ -24,13 +43,7 @@ export default function Paginacao({ basePath, params, pagina, total }: Props) {
   const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA))
   if (totalPaginas <= 1) return null
 
-  const href = (p: number) => {
-    const sp = new URLSearchParams()
-    for (const [k, v] of Object.entries(params)) if (v && k !== 'pagina') sp.set(k, v)
-    if (p > 1) sp.set('pagina', String(p))
-    const qs = sp.toString()
-    return qs ? `${basePath}?${qs}` : basePath
-  }
+  const href = (p: number) => montarHref(basePath, params, p)
 
   const inicio = (pagina - 1) * POR_PAGINA + 1
   const fim = Math.min(pagina * POR_PAGINA, total)

@@ -3,6 +3,7 @@ import {
   ArrowRight, ArrowUpRight, MapPin, Phone, MessageCircle, FileCheck2, BadgeCheck, Plus, Navigation,
 } from 'lucide-react'
 import { type LandingData, linkWhatsApp } from '@/lib/landing'
+import { ENDERECO, NOME_EMPRESA, SITE_URL } from '@/lib/site'
 import Navbar from './Navbar'
 import Revelar from './Revelar'
 import Contador from './Contador'
@@ -15,7 +16,6 @@ import './landing.css'
 const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-lp-display' })
 const corpo = Inter({ subsets: ['latin'], variable: '--font-lp-body' })
 
-const ENDERECO = 'Praça Ary Parreiras, 174 - Loja C - Centro, Miracema - RJ, 28460-000'
 const MAPS_LINK = 'https://maps.app.goo.gl/1HE6bHSv8T9hQS3z8'
 const MAPS_EMBED = 'https://maps.google.com/maps?q=-21.412371,-42.196294&z=16&output=embed'
 
@@ -131,8 +131,35 @@ export default function LandingPage({ data }: { data: LandingData }) {
   const waSecundario = linkWhatsApp(wa.secondary)
   const ano = new Date().getFullYear()
 
+  // Dados de empresa local para o Google (endereço, telefone, serviços)
+  const dadosEmpresa = {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    name: NOME_EMPRESA,
+    description: hero.desc,
+    url: SITE_URL,
+    image: `${SITE_URL}/opengraph-image`,
+    telephone: `+${wa.primary.replace(/\D/g, '')}`,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: ENDERECO.rua,
+      addressLocality: ENDERECO.cidade,
+      addressRegion: ENDERECO.estado,
+      postalCode: ENDERECO.cep,
+      addressCountry: 'BR',
+    },
+    geo: { '@type': 'GeoCoordinates', latitude: ENDERECO.latitude, longitude: ENDERECO.longitude },
+    hasMap: MAPS_LINK,
+    areaServed: ENDERECO.cidade,
+    makesOffer: services.map(s => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: s.title } })),
+  }
+
   return (
     <div id="topo" className={`lp ${display.variable} ${corpo.variable} min-h-screen overflow-x-clip bg-[#09090b] text-zinc-100 antialiased`}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(dadosEmpresa).replace(/</g, '\\u003c') }}
+      />
       <Revelar />
       <Navbar waHref={waPrincipal} />
 
@@ -151,7 +178,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
               {hero.badge}
             </span>
 
-            <h1 className="lp-display lp-entra mt-6 text-[2.8rem] font-extrabold leading-[0.98] text-white sm:text-6xl lg:text-[4.6rem]" style={{ ['--d' as string]: '80ms' }}>
+            <h1 className="lp-display mt-6 text-[2.8rem] font-extrabold leading-[0.98] text-white sm:text-6xl lg:text-[4.6rem]">
               {hero.line1} <br className="hidden sm:block" />
               {hero.line2} <span className="lp-gradient-text">{hero.highlight}</span>
             </h1>
@@ -426,7 +453,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
                 <MapPin className="h-4 w-4" />
                 Nosso escritório
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-200">{ENDERECO}</p>
+              <p className="mt-2 text-sm leading-relaxed text-zinc-200">{ENDERECO.completo}</p>
               <p className="mt-1 text-xs text-zinc-500">Atendimento presencial e pelo WhatsApp</p>
               <a
                 href={MAPS_LINK}

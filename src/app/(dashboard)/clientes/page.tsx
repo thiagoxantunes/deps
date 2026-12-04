@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { Plus, Users } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import ClientesTable from './ClientesTable'
-import Paginacao, { lerPagina } from '@/components/ui/Paginacao'
+import Paginacao, { lerPagina, voltarSeForaDoLimite } from '@/components/ui/Paginacao'
 
 export default async function ClientesPage({
   searchParams,
@@ -33,6 +33,7 @@ export default async function ClientesPage({
   }
 
   const { data: clientes, count } = await query.range(de, ate)
+  voltarSeForaDoLimite('/clientes', params, pagina, clientes?.length ?? 0)
   const total = count ?? clientes?.length ?? 0
 
   return (

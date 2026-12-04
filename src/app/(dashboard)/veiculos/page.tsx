@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Plus, Car } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import VeiculosTable from './VeiculosTable'
-import Paginacao, { lerPagina } from '@/components/ui/Paginacao'
+import Paginacao, { lerPagina, voltarSeForaDoLimite } from '@/components/ui/Paginacao'
 
 export default async function VeiculosPage({
   searchParams,
@@ -35,6 +35,7 @@ export default async function VeiculosPage({
   }
 
   const { data: veiculos, count } = await query.range(de, ate)
+  voltarSeForaDoLimite('/veiculos', params, pagina, veiculos?.length ?? 0)
   const total = count ?? veiculos?.length ?? 0
 
   return (

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { Plus, FileText, TrendingDown } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import ServicosTable from './ServicosTable'
-import Paginacao, { lerPagina } from '@/components/ui/Paginacao'
+import Paginacao, { lerPagina, voltarSeForaDoLimite } from '@/components/ui/Paginacao'
 
 export default async function ServicosPage({
   searchParams,
@@ -50,6 +50,7 @@ export default async function ServicosPage({
   }
 
   const { data: servicos, count } = await query.range(de, ate)
+  voltarSeForaDoLimite('/servicos', params, pagina, servicos?.length ?? 0)
 
   // Build human-readable date label for subtitle
   const MESES_LABEL = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Plus, ClipboardList } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import OrcamentosTable from './OrcamentosTable'
-import Paginacao, { lerPagina } from '@/components/ui/Paginacao'
+import Paginacao, { lerPagina, voltarSeForaDoLimite } from '@/components/ui/Paginacao'
 
 export default async function OrcamentosPage({
   searchParams,
@@ -38,6 +38,7 @@ export default async function OrcamentosPage({
   if (buscaNome) query = query.ilike('cliente.nome', `%${buscaNome}%`)
 
   const { data: orcamentos, count } = await query.range(de, ate)
+  voltarSeForaDoLimite('/orcamentos', params, pagina, orcamentos?.length ?? 0)
 
   const filtrados = orcamentos || []
   const total = count ?? filtrados.length
