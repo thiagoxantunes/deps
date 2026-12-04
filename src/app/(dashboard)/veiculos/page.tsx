@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { filtroBusca, CAMPOS_VEICULO } from '@/lib/supabase/busca'
 import Link from 'next/link'
 import { Plus, Car } from 'lucide-react'
 import Button from '@/components/ui/Button'
@@ -18,7 +19,8 @@ export default async function VeiculosPage({
     .order('created_at', { ascending: false })
 
   if (params.q) {
-    query = query.or(`placa.ilike.%${params.q}%,marca.ilike.%${params.q}%,modelo.ilike.%${params.q}%,renavam.ilike.%${params.q}%`)
+    const filtro = filtroBusca(params.q, CAMPOS_VEICULO)
+    if (filtro) query = query.or(filtro)
   }
 
   if (params.tipo) {

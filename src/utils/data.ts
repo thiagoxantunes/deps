@@ -32,3 +32,10 @@ export function dataBR(iso: string | null | undefined): string {
   const [a, m, d] = iso.slice(0, 10).split('-')
   return `${d}/${m}/${a}`
 }
+
+/** Dias de hoje (Brasil) até a data "YYYY-MM-DD". Negativo = já passou. */
+export function diasAte(iso: string): number {
+  const [a1, m1, d1] = hojeBR().split('-').map(Number)
+  const [a2, m2, d2] = iso.slice(0, 10).split('-').map(Number)
+  return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86_400_000)
+}

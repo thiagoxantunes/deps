@@ -1,6 +1,7 @@
 export const revalidate = 60
 
 import { createClient } from '@/lib/supabase/server'
+import { filtroBusca, CAMPOS_CLIENTE } from '@/lib/supabase/busca'
 import Link from 'next/link'
 import { Plus, Users } from 'lucide-react'
 import Button from '@/components/ui/Button'
@@ -20,7 +21,8 @@ export default async function ClientesPage({
     .order('nome')
 
   if (params.q) {
-    query = query.or(`nome.ilike.%${params.q}%,cpf_cnpj.ilike.%${params.q}%,email.ilike.%${params.q}%`)
+    const filtro = filtroBusca(params.q, CAMPOS_CLIENTE)
+    if (filtro) query = query.or(filtro)
   }
 
   if (params.tag) {

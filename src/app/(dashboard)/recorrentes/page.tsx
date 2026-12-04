@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Plus, RefreshCw, AlertTriangle, Clock } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import RecorrentesTable from './RecorrentesTable'
-import { differenceInDays } from 'date-fns'
+import { diasAte } from '@/utils/data'
 
 export default async function RecorrentesPage() {
   const supabase = await createClient()
@@ -13,11 +13,10 @@ export default async function RecorrentesPage() {
     .select('*, cliente:clientes(id, nome), veiculo:veiculos(id, placa, modelo)')
     .order('proximo_vencimento', { ascending: true })
 
-  const hoje = new Date()
   const ativos = (servicos || []).filter(s => s.ativo)
-  const vencidos = ativos.filter(s => differenceInDays(new Date(s.proximo_vencimento + 'T00:00:00'), hoje) < 0)
+  const vencidos = ativos.filter(s => diasAte(s.proximo_vencimento) < 0)
   const proximos = ativos.filter(s => {
-    const dias = differenceInDays(new Date(s.proximo_vencimento + 'T00:00:00'), hoje)
+    const dias = diasAte(s.proximo_vencimento)
     return dias >= 0 && dias <= s.antecedencia_dias
   })
 
@@ -65,7 +64,7 @@ export default async function RecorrentesPage() {
             </p>
             <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
               {proximos.map(s => {
-                const dias = differenceInDays(new Date(s.proximo_vencimento + 'T00:00:00'), hoje)
+                const dias = diasAte(s.proximo_vencimento)
                 return `${s.tipo_servico} em ${dias}d (${s.cliente?.nome || ''})`
               }).join(', ')}
             </p>

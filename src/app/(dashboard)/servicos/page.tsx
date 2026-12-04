@@ -1,6 +1,7 @@
 export const revalidate = 60
 
 import { createClient } from '@/lib/supabase/server'
+import { filtroBusca, CAMPOS_SERVICO } from '@/lib/supabase/busca'
 import Link from 'next/link'
 import { Plus, FileText, TrendingDown } from 'lucide-react'
 import Button from '@/components/ui/Button'
@@ -20,7 +21,8 @@ export default async function ServicosPage({
     .order('data_inicio', { ascending: false })
 
   if (params.q) {
-    query = query.or(`tipo_servico.ilike.%${params.q}%,descricao.ilike.%${params.q}%`)
+    const filtro = filtroBusca(params.q, CAMPOS_SERVICO)
+    if (filtro) query = query.or(filtro)
   }
 
   if (params.status) {

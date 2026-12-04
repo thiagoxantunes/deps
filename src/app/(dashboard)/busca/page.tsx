@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { filtroBusca, CAMPOS_CLIENTE, CAMPOS_VEICULO, CAMPOS_SERVICO } from '@/lib/supabase/busca'
 import { Search, Users, Car, FileText } from 'lucide-react'
 import Link from 'next/link'
 import { STATUS_LABELS, STATUS_COLORS } from '@/utils/cn'
@@ -19,13 +20,13 @@ export default async function BuscaPage({
   if (q.length >= 2) {
     const [c, v, s] = await Promise.all([
       supabase.from('clientes').select('id, nome, cpf_cnpj, telefone')
-        .or(`nome.ilike.%${q}%,cpf_cnpj.ilike.%${q}%,email.ilike.%${q}%`)
+        .or(filtroBusca(q, CAMPOS_CLIENTE) ?? 'id.is.null')
         .limit(10),
       supabase.from('veiculos').select('id, placa, marca, modelo, ano, cliente:clientes(id, nome)')
-        .or(`placa.ilike.%${q}%,modelo.ilike.%${q}%,renavam.ilike.%${q}%`)
+        .or(filtroBusca(q, CAMPOS_VEICULO) ?? 'id.is.null')
         .limit(10),
       supabase.from('servicos').select('id, tipo_servico, status, data_inicio, cliente:clientes(id, nome)')
-        .or(`tipo_servico.ilike.%${q}%,descricao.ilike.%${q}%`)
+        .or(filtroBusca(q, CAMPOS_SERVICO) ?? 'id.is.null')
         .limit(10),
     ])
     clientes = c.data || []

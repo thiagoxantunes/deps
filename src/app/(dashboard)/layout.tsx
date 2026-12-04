@@ -1,12 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Sidebar from '@/components/layout/Sidebar'
-import { differenceInDays } from 'date-fns'
+import { diasAte } from '@/utils/data'
 import type { NotificacaoItem } from '@/types'
 
 async function getNotificacoes(): Promise<NotificacaoItem[]> {
   const supabase = await createClient()
-  const hoje = new Date()
   const notificacoes: NotificacaoItem[] = []
 
   // Serviços recorrentes ativos (busca todos e filtra por antecedência)
@@ -18,7 +17,7 @@ async function getNotificacoes(): Promise<NotificacaoItem[]> {
     .limit(50)
 
   for (const r of recorrentes || []) {
-    const dias = differenceInDays(new Date(r.proximo_vencimento + 'T00:00:00'), hoje)
+    const dias = diasAte(r.proximo_vencimento)
     if (dias <= r.antecedencia_dias) {
       const clienteRaw = r.cliente as unknown
       const cliente = (Array.isArray(clienteRaw) ? clienteRaw[0] : clienteRaw) as { id: string; nome: string } | null

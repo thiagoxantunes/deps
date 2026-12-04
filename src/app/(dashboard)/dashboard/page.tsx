@@ -5,8 +5,8 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Users, FileText, CheckCircle, TrendingUp, TrendingDown, Clock, AlertCircle, DollarSign, Hourglass } from 'lucide-react'
 
 import DashboardNotificacoes from './DashboardNotificacoes'
-import { differenceInDays, subMonths } from 'date-fns'
-import { agoraBR } from '@/utils/data'
+import { subMonths } from 'date-fns'
+import { agoraBR, diasAte } from '@/utils/data'
 import { formatCurrency } from '@/utils/cn'
 import Link from 'next/link'
 import { format } from 'date-fns'
@@ -85,11 +85,10 @@ async function getStats(mes: number, ano: number) {
   const saldoMensal = receitaMensal - saidasMensal
 
   // Filtra recorrentes vencidos ou dentro do prazo de antecedência
-  const hoje = new Date()
   const recorrentesAlerta = (recorrentesAtivos || [])
     .map(s => ({
       ...s,
-      dias: differenceInDays(new Date(s.proximo_vencimento + 'T00:00:00'), hoje),
+      dias: diasAte(s.proximo_vencimento),
     }))
     .filter(s => s.dias <= s.antecedencia_dias)
 

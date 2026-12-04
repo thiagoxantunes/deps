@@ -10,18 +10,19 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import ConfirmComSenhaDialog from '@/components/ui/ConfirmComSenhaDialog'
 import toast from 'react-hot-toast'
-import { format, differenceInDays, addMonths } from 'date-fns'
+import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { formatCurrency, PERIODICIDADE_LABELS, PERIODICIDADE_MESES } from '@/utils/cn'
+import { formatCurrency, PERIODICIDADE_LABELS } from '@/utils/cn'
 import type { ServicoRecorrente } from '@/types'
-import { hojeBR } from '@/utils/data'
+import { dataBR, diasAte } from '@/utils/data'
+import { registrarRecorrente } from './actions'
 
 interface RecorrentesTableProps {
   servicos: ServicoRecorrente[]
 }
 
 function getUrgencia(proximo: string, antecedencia: number) {
-  const dias = differenceInDays(new Date(proximo + 'T00:00:00'), new Date())
+  const dias = diasAte(proximo)
   if (dias < 0) return { tipo: 'vencido', dias, cor: 'text-red-600 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' }
   if (dias <= antecedencia) return { tipo: 'proximo', dias, cor: 'text-orange-600 dark:text-orange-400', bg: 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800' }
   return { tipo: 'ok', dias, cor: 'text-green-600 dark:text-green-400', bg: 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700' }
@@ -79,43 +80,24 @@ export default function RecorrentesTable({ servicos: initial }: RecorrentesTable
   }
 
   const handleRegistrar = async (s: ServicoRecorrente) => {
+    if (registrando) return
     setRegistrando(s.id)
-    const supabase = createClient()
 
-    // 1. Cria o serviço real
-    const { error: errServico } = await supabase.from('servicos').insert({
-      cliente_id: s.cliente_id,
-      veiculo_id: s.veiculo_id || null,
-      tipo_servico: s.tipo_servico,
-      descricao: s.descricao || null,
-      valor: s.valor || null,
-      data_inicio: hojeBR(),
-      status: 'pendente',
-      pagamento_status: 'pendente',
-    })
+    // Cria o serviço e avança o vencimento no servidor, sem duplicar em clique duplo
+    const r = await registrarRecorrente(s.id)
+    setRegistrando(null)
 
-    if (errServico) {
-      toast.error('Erro ao registrar serviço.')
-      setRegistrando(null)
+    if (!r.ok) {
+      toast.error(r.erro)
+      router.refresh()
       return
     }
 
-    // 2. Avança próximo vencimento
-    const meses = PERIODICIDADE_MESES[s.periodicidade] || 12
-    const novoVencimento = addMonths(new Date(s.proximo_vencimento + 'T00:00:00'), meses)
-    const novoVencimentoStr = format(novoVencimento, 'yyyy-MM-dd')
-
-    await supabase
-      .from('servicos_recorrentes')
-      .update({ proximo_vencimento: novoVencimentoStr })
-      .eq('id', s.id)
-
     setServicos(prev => prev.map(item =>
-      item.id === s.id ? { ...item, proximo_vencimento: novoVencimentoStr } : item
+      item.id === s.id ? { ...item, proximo_vencimento: r.novoVencimento } : item
     ))
 
-    toast.success(`Serviço "${s.tipo_servico}" registrado! Próximo vencimento: ${novoVencimento.toLocaleDateString('pt-BR')}`, { duration: 5000 })
-    setRegistrando(null)
+    toast.success(`Serviço "${s.tipo_servico}" registrado! Próximo vencimento: ${dataBR(r.novoVencimento)}`, { duration: 5000 })
     router.refresh()
   }
 
@@ -171,8 +153,8 @@ export default function RecorrentesTable({ servicos: initial }: RecorrentesTable
           {filtrados
             .sort((a, b) => {
               // Ordena: vencidos → próximos → ok
-              const diasA = differenceInDays(new Date(a.proximo_vencimento + 'T00:00:00'), new Date())
-              const diasB = differenceInDays(new Date(b.proximo_vencimento + 'T00:00:00'), new Date())
+              const diasA = diasAte(a.proximo_vencimento)
+              const diasB = diasAte(b.proximo_vencimento)
               return diasA - diasB
             })
             .map(s => {
