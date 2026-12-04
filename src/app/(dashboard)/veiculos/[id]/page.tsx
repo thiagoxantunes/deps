@@ -4,24 +4,46 @@ import Link from 'next/link'
 import { ArrowLeft, Pencil, FileText, Plus, FolderOpen, Archive, ArrowRightLeft } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
-import { STATUS_LABELS, STATUS_COLORS, formatCurrency } from '@/utils/cn'
-import { format } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
 import DocumentosSection from '@/components/ui/DocumentosSection'
+import TransferirVeiculoButton from './TransferirVeiculoButton'
+import DesfazerTransferenciaButton from './DesfazerTransferenciaButton'
+import HistoricoDonos, { ListaServicos, montarBlocos, type TransferenciaComNomes, type ServicoHistorico } from './HistoricoDonos'
+import { dataBR } from '@/utils/data'
 
 export default async function VeiculoDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const supabase = await createClient()
 
-  const [{ data: veiculo }, { data: servicos }, { data: documentos }] = await Promise.all([
+  const [
+    { data: veiculo },
+    { data: servicos },
+    { data: documentos },
+    { data: transferenciasData },
+    { count: recorrentesAtivos },
+  ] = await Promise.all([
     supabase.from('veiculos').select('*, cliente:clientes(id, nome)').eq('id', id).single(),
-    supabase.from('servicos').select('*').eq('veiculo_id', id).order('created_at', { ascending: false }),
+    supabase.from('servicos').select('*, cliente:clientes(id, nome)').eq('veiculo_id', id).order('created_at', { ascending: false }),
     supabase.from('documentos').select('*').eq('veiculo_id', id).order('created_at', { ascending: false }),
+    // Se a migration 19 ainda não rodou, volta erro e seguimos sem histórico
+    supabase.from('veiculo_transferencias')
+      .select('*, cliente_anterior:cliente_anterior_id(id, nome), cliente_novo:cliente_novo_id(id, nome), servico:servico_id(id, tipo_servico)')
+      .eq('veiculo_id', id),
+    supabase.from('servicos_recorrentes').select('*', { count: 'exact', head: true })
+      .eq('veiculo_id', id).eq('ativo', true),
   ])
 
   if (!veiculo) notFound()
 
   const cliente = veiculo.cliente as { id: string; nome: string } | null
+  const transferencias = (transferenciasData || []) as unknown as TransferenciaComNomes[]
+  const listaServicos = (servicos || []) as unknown as ServicoHistorico[]
+  const blocos = montarBlocos(transferencias, listaServicos)
+  // Com o veículo "transferido" para quem não é cliente, não há cliente dono atual
+  const clienteAtualId = veiculo.status_veiculo === 'transferido' ? null : veiculo.cliente_id
+  const ultima = transferencias.length
+    ? [...transferencias].sort((a, b) =>
+        a.data === b.data ? b.created_at.localeCompare(a.created_at) : b.data.localeCompare(a.data))[0]
+    : null
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -35,12 +57,21 @@ export default async function VeiculoDetailPage({ params }: { params: Promise<{ 
             <p className="text-gray-500 dark:text-gray-400">{veiculo.marca} {veiculo.modelo} • {veiculo.ano}</p>
           </div>
         </div>
-        <Link href={`/veiculos/${id}/editar`}>
-          <Button variant="outline" size="sm">
-            <Pencil className="w-4 h-4" />
-            Editar
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <TransferirVeiculoButton
+            veiculoId={id}
+            placa={veiculo.placa}
+            clienteAtualId={clienteAtualId}
+            recorrentesAtivos={recorrentesAtivos || 0}
+            servicos={listaServicos.map(s => ({ id: s.id, label: `${s.tipo_servico} — ${dataBR(s.data_inicio)}` }))}
+          />
+          <Link href={`/veiculos/${id}/editar`}>
+            <Button variant="outline" size="sm">
+              <Pencil className="w-4 h-4" />
+              Editar
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -86,7 +117,7 @@ export default async function VeiculoDetailPage({ params }: { params: Promise<{ 
                   </p>
                   {veiculo.data_alteracao_status && (
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      em {format(new Date(veiculo.data_alteracao_status), 'dd/MM/yyyy', { locale: ptBR })}
+                      em {dataBR(veiculo.data_alteracao_status)}
                     </p>
                   )}
                   {veiculo.obs_status && (
@@ -107,44 +138,33 @@ export default async function VeiculoDetailPage({ params }: { params: Promise<{ 
         <div className="lg:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle>Serviços do Veículo</CardTitle>
-              <Link href={`/servicos/novo?veiculo_id=${id}&cliente_id=${cliente?.id || ''}`}>
+              <CardTitle>{blocos.length ? 'Histórico de Donos e Serviços' : 'Serviços do Veículo'}</CardTitle>
+              <Link href={`/servicos/novo?veiculo_id=${id}&cliente_id=${clienteAtualId || ''}`}>
                 <Button size="sm">
                   <Plus className="w-4 h-4" />
                   Novo Serviço
                 </Button>
               </Link>
             </CardHeader>
-            {!servicos?.length ? (
+            {blocos.length ? (
+              <>
+                <HistoricoDonos blocos={blocos} />
+                {ultima && (
+                  <div className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex justify-end">
+                    <DesfazerTransferenciaButton
+                      veiculoId={id}
+                      descricao={`Última transferência: para ${ultima.cliente_novo?.nome ?? ultima.novo_dono_nome} em ${dataBR(ultima.data)}.`}
+                    />
+                  </div>
+                )}
+              </>
+            ) : !listaServicos.length ? (
               <div className="text-center py-8 text-gray-400">
                 <FileText className="w-10 h-10 mx-auto mb-2 opacity-30" />
                 <p className="text-sm">Nenhum serviço para este veículo</p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {servicos.map((s: Record<string, unknown>) => (
-                  <Link key={s.id as string} href={`/servicos/${s.id}`}>
-                    <div className="flex items-start justify-between gap-3 p-3 rounded-lg border border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-medium text-gray-900 dark:text-white">{s.tipo_servico as string}</p>
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[s.status as string]}`}>
-                            {STATUS_LABELS[s.status as string]}
-                          </span>
-                        </div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          {format(new Date(s.data_inicio as string), "dd/MM/yyyy", { locale: ptBR })}
-                        </p>
-                      </div>
-                      {s.valor ? (
-                        <span className="text-sm font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                          {formatCurrency(s.valor as number)}
-                        </span>
-                      ) : null}
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              <ListaServicos servicos={listaServicos} />
             )}
           </Card>
 

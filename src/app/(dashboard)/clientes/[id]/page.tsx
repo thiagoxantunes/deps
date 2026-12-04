@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Pencil, Phone, Mail, MapPin, FileText, Car, Plus, FolderOpen, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, Pencil, Phone, Mail, MapPin, FileText, Car, Plus, FolderOpen, AlertTriangle, ArrowRightLeft } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { TAG_COLORS, TAG_LABELS, STATUS_LABELS, STATUS_COLORS, formatCurrency } from '@/utils/cn'
@@ -9,20 +9,62 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import DocumentosSection from '@/components/ui/DocumentosSection'
 import WhatsAppClienteButton from '@/components/ui/WhatsAppClienteButton'
+import { dataBR } from '@/utils/data'
 
 export default async function ClienteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const supabase = await createClient()
 
-  const [{ data: cliente }, { data: veiculos }, { data: servicos }, { data: documentos }] = await Promise.all([
+  const [
+    { data: cliente },
+    { data: veiculos },
+    { data: servicos },
+    { data: documentos },
+    { data: transferenciasSaida },
+  ] = await Promise.all([
     supabase.from('clientes').select('*').eq('id', id).single(),
     supabase.from('veiculos').select('*').eq('cliente_id', id).order('created_at', { ascending: false }),
     supabase.from('servicos').select('*, veiculo:veiculos(placa, modelo)')
       .eq('cliente_id', id).order('created_at', { ascending: false }),
     supabase.from('documentos').select('*').eq('cliente_id', id).order('created_at', { ascending: false }),
+    // Veículos que este cliente transferiu (migration 19; sem ela vem erro e a lista fica vazia)
+    supabase.from('veiculo_transferencias')
+      .select('id, data, created_at, veiculo_id, cliente_novo_id, novo_dono_nome, veiculo:veiculo_id(id, placa, marca, modelo, ano, tipo, cliente_id, status_veiculo), cliente_novo:cliente_novo_id(id, nome)')
+      .eq('cliente_anterior_id', id)
+      .order('data', { ascending: false })
+      .order('created_at', { ascending: false }),
   ])
 
   if (!cliente) notFound()
+
+  // ── Veículos atuais x transferidos ──
+  type VeiculoResumo = { id: string; placa: string; marca: string; modelo: string; ano: number; tipo: string; cliente_id: string; status_veiculo?: string; data_alteracao_status?: string | null; obs_status?: string | null }
+  type Saida = { data: string; veiculo: VeiculoResumo | null; cliente_novo: { id: string; nome: string } | null; novo_dono_nome: string | null }
+
+  const listaVeiculos = (veiculos || []) as VeiculoResumo[]
+  const veiculosAtuais = listaVeiculos.filter(v => v.status_veiculo !== 'transferido')
+
+  const transferidos: { veiculo: VeiculoResumo; para: string; paraClienteId: string | null; data: string | null }[] = []
+  const jaListados = new Set<string>()
+  for (const t of (transferenciasSaida || []) as unknown as Saida[]) {
+    const v = t.veiculo
+    if (!v || jaListados.has(v.id)) continue // só a transferência mais recente de cada veículo
+    // Voltou para este cliente depois? Então aparece como atual, não como transferido
+    if (v.cliente_id === id && v.status_veiculo !== 'transferido') continue
+    jaListados.add(v.id)
+    transferidos.push({
+      veiculo: v,
+      para: t.cliente_novo?.nome ?? t.novo_dono_nome ?? 'outra pessoa',
+      paraClienteId: t.cliente_novo?.id ?? null,
+      data: t.data,
+    })
+  }
+  // Marcados como transferidos antes do histórico existir (sem registro de transferência)
+  for (const v of listaVeiculos) {
+    if (v.status_veiculo === 'transferido' && !jaListados.has(v.id)) {
+      transferidos.push({ veiculo: v, para: v.obs_status || 'outra pessoa', paraClienteId: null, data: v.data_alteracao_status ?? null })
+    }
+  }
 
   const pendencias = [
     ...(!cliente.telefone ? ['Telefone'] : []),
@@ -177,14 +219,14 @@ export default async function ClienteDetailPage({ params }: { params: Promise<{ 
                 </Button>
               </Link>
             </CardHeader>
-            {!veiculos?.length ? (
+            {!veiculosAtuais.length && !transferidos.length ? (
               <div className="text-center py-8 text-gray-400">
                 <Car className="w-10 h-10 mx-auto mb-2 opacity-30" />
                 <p className="text-sm">Nenhum veículo cadastrado</p>
               </div>
             ) : (
               <div className="space-y-3">
-                {veiculos.map((v: Record<string, unknown>) => (
+                {veiculosAtuais.map((v: Record<string, unknown>) => (
                   <Link key={v.id as string} href={`/veiculos/${v.id}`}>
                     <div className="flex items-center gap-4 p-3 rounded-lg border border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
                       <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -208,6 +250,46 @@ export default async function ClienteDetailPage({ params }: { params: Promise<{ 
                     </div>
                   </Link>
                 ))}
+
+                {/* Veículos que este cliente transferiu: apagados, com link para o veículo */}
+                {transferidos.length > 0 && (
+                  <>
+                    {veiculosAtuais.length > 0 && (
+                      <p className="text-xs font-medium text-gray-400 uppercase tracking-wide pt-2">Transferidos</p>
+                    )}
+                    {transferidos.map(({ veiculo: v, para, paraClienteId, data }) => (
+                      <div
+                        key={v.id}
+                        className="flex items-center gap-4 p-3 rounded-lg border border-dashed border-gray-200 dark:border-gray-700 opacity-60 hover:opacity-100 transition-opacity"
+                      >
+                        <div className="w-10 h-10 bg-gray-100 dark:bg-gray-700/50 rounded-lg flex items-center justify-center flex-shrink-0">
+                          <ArrowRightLeft className="w-5 h-5 text-gray-400" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-gray-600 dark:text-gray-300">
+                            <span className="font-mono">{v.placa}</span> • {v.marca} {v.modelo}
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            Transferido para{' '}
+                            {paraClienteId ? (
+                              <Link href={`/clientes/${paraClienteId}`} className="text-blue-600 dark:text-blue-400 hover:underline font-medium">
+                                {para}
+                              </Link>
+                            ) : (
+                              <strong>{para}</strong>
+                            )}
+                            {data && <> em {dataBR(data)}</>}
+                          </p>
+                        </div>
+                        <Link href={`/veiculos/${v.id}`} className="flex-shrink-0">
+                          <Button size="sm" variant="outline">
+                            {paraClienteId ? 'Ver no novo dono' : 'Ver veículo'}
+                          </Button>
+                        </Link>
+                      </div>
+                    ))}
+                  </>
+                )}
               </div>
             )}
           </Card>

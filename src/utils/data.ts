@@ -25,3 +25,10 @@ export function mesAtualBR(): { ano: number; mes: number } {
 export function agoraBR(): Date {
   return new Date(`${hojeBR()}T12:00:00`)
 }
+
+/** "YYYY-MM-DD" → "dd/MM/yyyy", sem passar por fuso horário. */
+export function dataBR(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const [a, m, d] = iso.slice(0, 10).split('-')
+  return `${d}/${m}/${a}`
+}

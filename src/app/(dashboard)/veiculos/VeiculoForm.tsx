@@ -13,7 +13,7 @@ import type { Veiculo } from '@/types'
 import { Car, Archive, ArrowRightLeft } from 'lucide-react'
 
 interface VeiculoFormProps {
-  veiculo?: Veiculo & { status_veiculo?: string; obs_status?: string; data_alteracao_status?: string }
+  veiculo?: Veiculo
   clienteId?: string
   clientes?: { id: string; nome: string }[]
 }
@@ -189,11 +189,14 @@ export default function VeiculoForm({ veiculo, clienteId, clientes = [] }: Veicu
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 space-y-4">
         <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Status do Veículo</h2>
         <p className="text-xs text-gray-500 dark:text-gray-400 -mt-2">
-          Marque como &quot;Antigo&quot; ou &quot;Transferido&quot; quando o cliente não possuir mais o veículo. Os dados ficam preservados e a placa pode ser reutilizada.
+          Marque como &quot;Antigo&quot; quando o cliente não possuir mais o veículo. Para registrar uma venda ou transferência, use o botão &quot;Transferir&quot; na página do veículo: assim fica o histórico de donos.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {STATUS_VEICULO_OPTIONS.map(opt => (
+          {STATUS_VEICULO_OPTIONS
+            // Transferência agora tem botão próprio (com histórico). Aqui só aparece se o veículo já estiver assim.
+            .filter(opt => opt.value !== 'transferido' || veiculo?.status_veiculo === 'transferido')
+            .map(opt => (
             <button
               key={opt.value}
               type="button"

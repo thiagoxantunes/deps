@@ -25,6 +25,23 @@ export interface Veiculo {
   ano: number
   cor?: string
   observacoes?: string
+  status_veiculo?: 'ativo' | 'antigo' | 'transferido'
+  data_alteracao_status?: string | null
+  obs_status?: string | null
+  created_at: string
+}
+
+/** Uma transferência de propriedade (migration 19) */
+export interface VeiculoTransferencia {
+  id: string
+  veiculo_id: string
+  cliente_anterior_id: string | null
+  dono_anterior_nome: string | null
+  cliente_novo_id: string | null
+  novo_dono_nome: string | null
+  data: string
+  servico_id: string | null
+  observacoes: string | null
   created_at: string
 }
 
