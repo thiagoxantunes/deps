@@ -16,10 +16,6 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
-  outputFileTracingIncludes: {
-    '/': ['./landing.html'],
-  },
-
   async headers() {
     return [
       {

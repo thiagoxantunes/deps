@@ -4,73 +4,11 @@ import { useState, useEffect } from 'react'
 import { Plus, Trash2, Save, RefreshCw, ExternalLink } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Link from 'next/link'
+import { LANDING_DEFAULTS, mesclarLanding, type LandingData, type LandingService } from '@/lib/landing'
 
-interface Service {
-  icon: string
-  title: string
-  desc: string
-}
+type Service = LandingService
 
-interface LandingData {
-  wa: {
-    primary: string
-    primaryDisplay: string
-    secondary: string
-    secondaryDisplay: string
-  }
-  stats: {
-    clients: number
-    experience: number
-    services: number
-  }
-  hero: {
-    badge: string
-    line1: string
-    line2: string
-    highlight: string
-    desc: string
-  }
-  cta: {
-    title: string
-    sub: string
-  }
-  services: Service[]
-}
-
-const DEFAULTS: LandingData = {
-  wa: {
-    primary: '5522999020699',
-    primaryDisplay: '(22) 99902-0699',
-    secondary: '5522992917421',
-    secondaryDisplay: '(22) 99291-7421',
-  },
-  stats: { clients: 500, experience: 10, services: 12 },
-  hero: {
-    badge: 'Atendimento disponível agora',
-    line1: 'Sua documentação',
-    line2: 'resolvida com',
-    highlight: 'um clique',
-    desc: 'Transferência, recurso de multas, licenciamento e muito mais. Sem filas, sem burocracia — tudo pelo WhatsApp com quem entende de trânsito.',
-  },
-  cta: {
-    title: 'Comprou ou vendeu seu veículo?\nA transferência é urgente.',
-    sub: 'Não corra risco de ser multado. Resolva hoje mesmo com a Antunes Assessoria.',
-  },
-  services: [
-    { icon: '🔄', title: 'Transferência de Propriedade', desc: 'Comprou ou vendeu? Fazemos a transferência com toda a segurança.' },
-    { icon: '📋', title: 'Licenciamento Anual', desc: 'Mantenha seu veículo regularizado com o licenciamento em dia.' },
-    { icon: '⚖️', title: 'Recurso de Multas', desc: 'Recebeu uma multa? Fazemos o recurso administrativo por você.' },
-    { icon: '📄', title: '2ª Via CRV / CRLV', desc: 'Perdeu ou danificou o documento? Emitimos a segunda via rapidamente.' },
-    { icon: '🏙️', title: 'Transferência de Jurisdição', desc: 'Mudou de estado? Transferimos o registro com toda a documentação.' },
-    { icon: '🏘️', title: 'Troca de Município', desc: 'Atualização do município de registro sem complicação.' },
-    { icon: '📢', title: 'Comunicação de Venda', desc: 'Proteja-se após vender. Notificação oficial ao DETRAN.' },
-    { icon: '🔧', title: 'Alteração de Características', desc: 'Modificou o veículo? Regularize as alterações na documentação.' },
-    { icon: '🆕', title: '1ª Licença', desc: 'Veículo novo? Fazemos o primeiro emplacamento e licenciamento.' },
-    { icon: '🔍', title: 'Vistoria Veicular', desc: 'Toda a documentação necessária para vistoria do seu veículo.' },
-    { icon: '💰', title: 'IPVA', desc: 'Consulta, parcelamento e orientação sobre o pagamento do IPVA.' },
-    { icon: '🚗', title: 'Outros Serviços', desc: 'Tem outra pendência? Entre em contato — resolvemos tudo.' },
-  ],
-}
+const DEFAULTS = LANDING_DEFAULTS
 
 type Tab = 'contato' | 'hero' | 'servicos' | 'stats'
 
@@ -91,7 +29,7 @@ export default function LandingEditor() {
     fetch('/api/landing')
       .then(r => r.json())
       .then(({ data: saved }) => {
-        if (saved) setData(saved)
+        if (saved) setData(mesclarLanding(saved))
         setLoading(false)
       })
       .catch(() => setLoading(false))

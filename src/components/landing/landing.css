@@ -1,0 +1,156 @@
+/* Estilos da landing page pública (/) */
+
+body:has(.lp) {
+  background: #09090b;
+}
+
+.lp {
+  --lp-orange: #ff6b00;
+  --lp-amber: #ffb020;
+  font-family: var(--font-lp-body), system-ui, sans-serif;
+}
+
+.lp ::selection {
+  background: #ff6b00;
+  color: #fff;
+}
+
+.lp-display {
+  font-family: var(--font-lp-display), var(--font-lp-body), system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.lp-gradient-text {
+  background: linear-gradient(100deg, #ffb020 0%, #ff6b00 55%, #ff3d00 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Grade de fundo que some nas bordas */
+.lp-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+}
+
+/* Ruído leve por cima de áreas grandes */
+.lp-noise::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Borda com brilho (cartões) */
+.lp-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.lp-card:hover {
+  border-color: rgba(255, 107, 0, 0.45);
+}
+
+/* ── Entrada do topo (só CSS, sem esperar JS) ── */
+@keyframes lp-sobe {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: none; }
+}
+.lp-entra {
+  animation: lp-sobe 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* ── Aparecer ao rolar (ativado pelo componente Revelar) ── */
+html.lp-js [data-revelar] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
+  transition-delay: var(--d, 0ms), var(--d, 0ms), 0ms;
+}
+html.lp-js [data-revelar][data-visivel] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Flutuar ── */
+@keyframes lp-flutua {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+.lp-flutua { animation: lp-flutua 6s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+
+/* ── Mensagens do chat aparecendo ── */
+@keyframes lp-msg {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+.lp-msg {
+  animation: lp-msg 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* ── Faixa de serviços rolando ── */
+@keyframes lp-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.lp-marquee {
+  animation: lp-marquee 40s linear infinite;
+}
+.lp-marquee-wrap:hover .lp-marquee { animation-play-state: paused; }
+.lp-marquee-wrap {
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+/* ── Ponto pulsando ── */
+@keyframes lp-ping {
+  0%   { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+.lp-ping { animation: lp-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+/* ── Carrossel: troca de destaque e barra de progresso ── */
+.lp-slide > * {
+  animation: lp-sobe 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.lp-slide > *:nth-child(2) { animation-delay: 60ms; }
+.lp-slide > *:nth-child(3) { animation-delay: 120ms; }
+.lp-slide > *:nth-child(4) { animation-delay: 180ms; }
+
+@keyframes lp-progresso {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.lp-progresso {
+  transform-origin: left;
+  animation: lp-progresso var(--dur, 5s) linear both;
+}
+.lp-pausado .lp-progresso { animation-play-state: paused; }
+
+/* Mapa escuro */
+.lp-mapa {
+  filter: invert(90%) hue-rotate(180deg) saturate(0.6) brightness(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp *, .lp *::before, .lp *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html.lp-js [data-revelar] { opacity: 1; transform: none; }
+}
+
+@keyframes lp-ping-suave {
+  0%   { transform: scale(1); opacity: 0.45; }
+  70%, 100% { transform: scale(1.45); opacity: 0; }
+}
+.lp-ping-suave { animation: lp-ping-suave 2.6s ease-out infinite; }
