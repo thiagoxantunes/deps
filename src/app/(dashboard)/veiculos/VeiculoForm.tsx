@@ -94,7 +94,7 @@ export default function VeiculoForm({ veiculo, clienteId, clientes = [] }: Veicu
       toast.success('Veículo atualizado!')
       router.push(`/veiculos/${veiculo.id}`)
     } else {
-      const { data: novo, error } = await supabase.from('veiculos').insert(data).select().single()
+      const { error } = await supabase.from('veiculos').insert(data)
       if (error) { toast.error('Erro ao cadastrar veículo.'); setLoading(false); return }
       toast.success('Veículo cadastrado!')
       router.push(`/clientes/${form.cliente_id}`)

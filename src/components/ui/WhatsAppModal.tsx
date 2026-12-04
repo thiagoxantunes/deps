@@ -88,7 +88,7 @@ export default function WhatsAppModal({ isOpen, onClose, cliente, contexto }: Wh
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState(false)
   const [mostrarTemplates, setMostrarTemplates] = useState(false)
-  const [carregando, setCarregando] = useState(false)
+  const [carregando, setCarregando] = useState(isOpen)
 
   const vars: Record<string, string | undefined> = {
     nome: cliente.nome,
@@ -106,10 +106,25 @@ export default function WhatsAppModal({ isOpen, onClose, cliente, contexto }: Wh
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cliente.nome, contexto?.tipoServico, contexto?.valor, contexto?.placa])
 
+  // Ao abrir: mostra "carregando". Ao fechar: limpa tudo.
+  // Ajuste de estado durante o render (padrão do React), em vez de setState dentro de efeito.
+  const [abertoAntes, setAbertoAntes] = useState(isOpen)
+  if (isOpen !== abertoAntes) {
+    setAbertoAntes(isOpen)
+    if (isOpen) {
+      setCarregando(true)
+    } else {
+      setTemplateSelecionado(null)
+      setMensagem('')
+      setTemplates([])
+      setEnviado(false)
+      setMostrarTemplates(false)
+    }
+  }
+
   // Carrega templates e já seleciona o melhor ao abrir
   useEffect(() => {
     if (!isOpen) return
-    setCarregando(true)
     const supabase = createClient()
     supabase.from('mensagens_templates')
       .select('*')
@@ -124,17 +139,6 @@ export default function WhatsAppModal({ isOpen, onClose, cliente, contexto }: Wh
         setCarregando(false)
       })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen])
-
-  // Reset ao fechar
-  useEffect(() => {
-    if (!isOpen) {
-      setTemplateSelecionado(null)
-      setMensagem('')
-      setTemplates([])
-      setEnviado(false)
-      setMostrarTemplates(false)
-    }
   }, [isOpen])
 
   const handleEnviar = async () => {

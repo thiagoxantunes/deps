@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import { Search, Eye, FileText, X } from 'lucide-react'
 import { STATUS_LABELS, STATUS_COLORS, TIPOS_SERVICO, formatCurrency, PAGAMENTO_STATUS_LABELS, PAGAMENTO_STATUS_COLORS } from '@/utils/cn'
-import { createClient } from '@/lib/supabase/client'
 import { format, isToday, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 

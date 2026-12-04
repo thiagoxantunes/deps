@@ -10,7 +10,7 @@ interface ContatosWhatsAppProps {
   templates: MensagemTemplate[]
 }
 
-export default function ContatosWhatsApp({ clientes, templates }: ContatosWhatsAppProps) {
+export default function ContatosWhatsApp({ clientes }: ContatosWhatsAppProps) {
   const [search, setSearch] = useState('')
   const [clienteSelecionado, setClienteSelecionado] = useState<typeof clientes[0] | null>(null)
 

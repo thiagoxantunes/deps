@@ -55,10 +55,15 @@ export default function SearchableSelect({
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
+  // Abre já com o primeiro item destacado
+  const abrir = () => {
+    setHighlighted(0)
+    setOpen(true)
+  }
+
   // Foca o input ao abrir
   useEffect(() => {
     if (open) {
-      setHighlighted(0)
       setTimeout(() => inputRef.current?.focus(), 10)
     }
   }, [open])
@@ -80,7 +85,7 @@ export default function SearchableSelect({
     if (!open) {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
         e.preventDefault()
-        setOpen(true)
+        abrir()
       }
       return
     }
@@ -105,7 +110,7 @@ export default function SearchableSelect({
   }
 
   return (
-    <div className="w-full" ref={containerRef}>
+    <div className="relative w-full" ref={containerRef}>
       {label && (
         <label
           htmlFor={id}
@@ -120,7 +125,7 @@ export default function SearchableSelect({
         id={id}
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setOpen(o => !o)}
+        onClick={() => { if (disabled) return; if (open) setOpen(false); else abrir() }}
         onKeyDown={handleKeyDown}
         className={cn(
           'w-full flex items-center justify-between px-3 py-2 text-sm border rounded-lg transition-colors text-left',
@@ -159,8 +164,7 @@ export default function SearchableSelect({
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute z-50 mt-1 w-auto min-w-[16rem] max-w-[90vw] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl shadow-lg overflow-hidden"
-          style={{ width: containerRef.current?.offsetWidth }}
+        <div className="absolute z-50 mt-1 w-full min-w-[16rem] max-w-[90vw] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl shadow-lg overflow-hidden"
         >
           {/* Search input */}
           <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-700">

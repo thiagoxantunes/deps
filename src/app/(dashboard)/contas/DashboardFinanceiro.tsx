@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/utils/cn'
 import { buscarTodos } from '@/lib/supabase/paginar'
-import { TrendingUp, TrendingDown, CalendarDays, X, ArrowUpCircle, ArrowDownCircle, Scale } from 'lucide-react'
+import { TrendingUp, CalendarDays, X, ArrowUpCircle, ArrowDownCircle, Scale } from 'lucide-react'
 
 interface ContaInfo { id: string; nome: string }
 
@@ -64,10 +64,12 @@ export default function DashboardFinanceiro({ contas }: { contas: ContaInfo[] })
   const [mes, setMes]   = useState(String(now.getMonth() + 1))
   const [dia, setDia]   = useState('')
   const [resumo, setResumo] = useState<ResumoConta[]>([])
-  const [loading, setLoading] = useState(false)
+  // "Carregando" = os dados exibidos ainda não são do filtro atual (sem setState dentro de efeito)
+  const chaveFiltro = [ano, mes, dia].join('|')
+  const [chaveCarregada, setChaveCarregada] = useState<string | null>(null)
+  const loading = chaveCarregada !== chaveFiltro
 
-  const fetchDados = useCallback(async () => {
-    setLoading(true)
+  const calcularResumo = useCallback(async (): Promise<ResumoConta[] | null> => {
     const supabase = createClient()
     const range = buildDateRange(ano, mes, dia)
 
@@ -113,8 +115,7 @@ export default function DashboardFinanceiro({ contas }: { contas: ContaInfo[] })
       ])
     } catch (err) {
       console.error('Erro ao carregar financeiro:', err)
-      setLoading(false)
-      return
+      return null
     }
 
     // Agrupa por conta
@@ -152,18 +153,28 @@ export default function DashboardFinanceiro({ contas }: { contas: ContaInfo[] })
       qtdSaidas: v.qtdSaidas,
     })).sort((a, b) => b.liquido - a.liquido)
 
-    setResumo(resultado)
-    setLoading(false)
+    return resultado
   }, [ano, mes, dia, contas])
 
-  useEffect(() => { fetchDados() }, [fetchDados])
+  // Recarrega ao mudar o filtro ou quando "versao" muda (movimentação salva).
+  // "ativo" descarta respostas antigas se o filtro mudar no meio da busca.
+  const [versao, setVersao] = useState(0)
+  useEffect(() => {
+    let ativo = true
+    calcularResumo().then(resultado => {
+      if (!ativo) return
+      if (resultado) setResumo(resultado)
+      setChaveCarregada(chaveFiltro)
+    })
+    return () => { ativo = false }
+  }, [calcularResumo, chaveFiltro, versao])
 
   // Atualiza quando uma movimentação for salva em qualquer parte da página
   useEffect(() => {
-    const handler = () => fetchDados()
+    const handler = () => setVersao(v => v + 1)
     window.addEventListener('movimentacao-saved', handler)
     return () => window.removeEventListener('movimentacao-saved', handler)
-  }, [fetchDados])
+  }, [])
 
   const limpar = () => {
     setAno(String(ANO_ATUAL))

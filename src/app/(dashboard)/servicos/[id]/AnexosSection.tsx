@@ -3,7 +3,6 @@
 import { useState, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Upload, Download, Trash2, File, FileText, Image, Loader2 } from 'lucide-react'
-import Button from '@/components/ui/Button'
 import ConfirmComSenhaDialog from '@/components/ui/ConfirmComSenhaDialog'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
@@ -30,7 +29,6 @@ export default function AnexosSection({ servicoId, anexos: initialAnexos }: Anex
   const router = useRouter()
   const [anexos, setAnexos] = useState(initialAnexos)
   const [uploading, setUploading] = useState(false)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmAnexo, setConfirmAnexo] = useState<Anexo | null>(null)
   const [deleting, setDeleting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -78,7 +76,6 @@ export default function AnexosSection({ servicoId, anexos: initialAnexos }: Anex
         continue
       }
 
-      const { data: urlData } = supabase.storage.from('anexos').getPublicUrl(path)
 
       const { data: anexo, error: dbError } = await supabase.from('anexos').insert({
         servico_id: servicoId,

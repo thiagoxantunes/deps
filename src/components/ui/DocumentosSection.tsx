@@ -41,7 +41,6 @@ export default function DocumentosSection({
   const router = useRouter()
   const [docs, setDocs] = useState(initial)
   const [uploading, setUploading] = useState(false)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmDoc, setConfirmDoc] = useState<Documento | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [categoriaSelecionada, setCategoriaSelecionada] = useState<CategoriaDocumento>('outro')

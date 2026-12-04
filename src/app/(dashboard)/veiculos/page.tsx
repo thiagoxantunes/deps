@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { Plus, Car, Search } from 'lucide-react'
+import { Plus, Car } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import VeiculosTable from './VeiculosTable'
 

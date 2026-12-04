@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Pencil, Car, FileText, Plus, FolderOpen, Archive, ArrowRightLeft } from 'lucide-react'
+import { ArrowLeft, Pencil, FileText, Plus, FolderOpen, Archive, ArrowRightLeft } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { STATUS_LABELS, STATUS_COLORS, formatCurrency } from '@/utils/cn'

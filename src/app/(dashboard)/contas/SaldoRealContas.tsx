@@ -49,10 +49,12 @@ export default function SaldoRealContas() {
   const [mes, setMes] = useState('')
   const [dia, setDia] = useState('')
   const [saldos, setSaldos] = useState<SaldoConta[]>([])
-  const [loading, setLoading] = useState(true)
+  // "Carregando" = os dados exibidos ainda não são do filtro atual (sem setState dentro de efeito)
+  const chaveFiltro = [ano, mes, dia].join('|')
+  const [chaveCarregada, setChaveCarregada] = useState<string | null>(null)
+  const loading = chaveCarregada !== chaveFiltro
 
-  const fetchSaldos = useCallback(async () => {
-    setLoading(true)
+  const calcularSaldos = useCallback(async (): Promise<SaldoConta[] | null> => {
     const supabase = createClient()
     const range = buildRange(ano, mes, dia)
 
@@ -89,8 +91,7 @@ export default function SaldoRealContas() {
       ])
     } catch (err) {
       console.error('Erro ao calcular saldos:', err)
-      setLoading(false)
-      return
+      return null
     }
 
     // Acumula valores por conta separando transferências de receitas/despesas reais
@@ -132,18 +133,28 @@ export default function SaldoRealContas() {
       }
     })
 
-    setSaldos(resultado)
-    setLoading(false)
+    return resultado
   }, [ano, mes, dia])
 
-  useEffect(() => { fetchSaldos() }, [fetchSaldos])
+  // Recalcula ao mudar o filtro ou quando "versao" muda (movimentação salva).
+  // "ativo" descarta respostas antigas se o filtro mudar no meio da busca.
+  const [versao, setVersao] = useState(0)
+  useEffect(() => {
+    let ativo = true
+    calcularSaldos().then(resultado => {
+      if (!ativo) return
+      if (resultado) setSaldos(resultado)
+      setChaveCarregada(chaveFiltro)
+    })
+    return () => { ativo = false }
+  }, [calcularSaldos, chaveFiltro, versao])
 
   // Atualiza quando uma movimentação for salva em qualquer parte da página
   useEffect(() => {
-    const handler = () => fetchSaldos()
+    const handler = () => setVersao(v => v + 1)
     window.addEventListener('movimentacao-saved', handler)
     return () => window.removeEventListener('movimentacao-saved', handler)
-  }, [fetchSaldos])
+  }, [])
 
   const limpar = () => { setAno(''); setMes(''); setDia('') }
   const hoje   = () => {

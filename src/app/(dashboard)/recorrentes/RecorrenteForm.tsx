@@ -182,7 +182,9 @@ export default function RecorrenteForm({ servico, clienteId }: RecorrenteFormPro
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [clientes, setClientes] = useState<{ id: string; nome: string }[]>([])
-  const [veiculos, setVeiculos] = useState<{ id: string; placa: string; modelo: string }[]>([])
+  type VeiculoOpcao = { id: string; placa: string; modelo: string }
+  // Guarda de qual cliente são os veículos carregados: ao trocar de cliente, a lista some na hora
+  const [veiculosCarregados, setVeiculosCarregados] = useState<{ clienteId: string; lista: VeiculoOpcao[] }>({ clienteId: '', lista: [] })
   const [mostrarNovoCliente, setMostrarNovoCliente] = useState(false)
   const [isCustomTipo, setIsCustomTipo] = useState(
     servico?.tipo_servico ? !TIPOS_SERVICO.includes(servico.tipo_servico) : false
@@ -213,14 +215,17 @@ export default function RecorrenteForm({ servico, clienteId }: RecorrenteFormPro
     })
   }, [])
 
+  const veiculos = veiculosCarregados.clienteId === form.cliente_id ? veiculosCarregados.lista : []
+
   useEffect(() => {
-    if (!form.cliente_id) { setVeiculos([]); return }
+    const clienteId = form.cliente_id
+    if (!clienteId) return
     const supabase = createClient()
     supabase.from('veiculos').select('id, placa, modelo')
-      .eq('cliente_id', form.cliente_id)
+      .eq('cliente_id', clienteId)
       .eq('status_veiculo', 'ativo')
       .then(({ data }) => {
-        if (data) setVeiculos(data)
+        if (data) setVeiculosCarregados({ clienteId, lista: data })
       })
   }, [form.cliente_id])
 

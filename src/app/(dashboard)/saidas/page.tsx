@@ -158,7 +158,7 @@ export default async function SaidasPage({
           <div className="text-center py-12">
             <TrendingDown className="w-12 h-12 mx-auto text-gray-200 dark:text-gray-700 mb-3" />
             <p className="text-gray-500 dark:text-gray-400 font-medium">Nenhuma saída em {periodoLabel}</p>
-            <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Clique em "Registrar Saída" para adicionar uma despesa.</p>
+            <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Clique em &ldquo;Registrar Saída&rdquo; para adicionar uma despesa.</p>
           </div>
         </Card>
       ) : (

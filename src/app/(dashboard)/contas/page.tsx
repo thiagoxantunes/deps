@@ -1,7 +1,7 @@
 export const revalidate = 60
 
 import { createClient } from '@/lib/supabase/server'
-import { Wallet, TrendingUp, Scale } from 'lucide-react'
+import { Wallet, TrendingUp } from 'lucide-react'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { formatCurrency } from '@/utils/cn'
 import ContasManager from './ContasManager'

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/utils/cn'
 import { ArrowRightLeft, ArrowDownCircle, Pencil, Trash2, History, RefreshCw } from 'lucide-react'
@@ -27,10 +27,14 @@ export default function MovimentacoesHistorico() {
   const [editando, setEditando] = useState<MovimentacaoItem | null>(null)
   const [deletando, setDeletando] = useState<string | null>(null)
 
-  const fetchHistorico = useCallback(async () => {
-    setLoading(true)
+  // Mudar "versao" faz o efeito buscar de novo
+  const [versao, setVersao] = useState(0)
+  const recarregar = () => setVersao(v => v + 1)
+
+  useEffect(() => {
+    let ativo = true
     const supabase = createClient()
-    const { data } = await supabase
+    supabase
       .from('movimentacoes')
       .select(`
         id, data, descricao, valor, conta_origem_id, conta_destino_id,
@@ -40,12 +44,19 @@ export default function MovimentacoesHistorico() {
       .order('data', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(50)
+      .then(({ data }) => {
+        if (!ativo) return
+        setItens((data || []) as unknown as MovimentacaoRow[])
+        setLoading(false)
+      })
+    return () => { ativo = false }
+  }, [versao])
 
-    setItens((data || []) as unknown as MovimentacaoRow[])
-    setLoading(false)
-  }, [])
-
-  useEffect(() => { fetchHistorico() }, [fetchHistorico])
+  // Botão "Atualizar": mostra o giro enquanto recarrega
+  const atualizar = () => {
+    setLoading(true)
+    recarregar()
+  }
 
   const handleDelete = async (id: string) => {
     if (!confirm('Excluir esta movimentação?')) return
@@ -59,7 +70,7 @@ export default function MovimentacoesHistorico() {
     }
     toast.success('Movimentação excluída.')
     setDeletando(null)
-    fetchHistorico()
+    recarregar()
     window.dispatchEvent(new CustomEvent('movimentacao-saved'))
     router.refresh()
   }
@@ -84,7 +95,7 @@ export default function MovimentacoesHistorico() {
             </div>
           </div>
           <button
-            onClick={fetchHistorico}
+            onClick={atualizar}
             className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 transition-colors"
             title="Atualizar"
           >
@@ -185,7 +196,7 @@ export default function MovimentacoesHistorico() {
         open={!!editando}
         onClose={() => setEditando(null)}
         movimentacao={editando}
-        onSaved={fetchHistorico}
+        onSaved={recarregar}
       />
     </>
   )

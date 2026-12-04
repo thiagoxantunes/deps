@@ -35,7 +35,9 @@ export default function OrcamentoForm({ orcamento }: OrcamentoFormProps) {
   const [loading, setLoading] = useState(false)
   const [salvarComoLoading, setSalvarComoLoading] = useState<'rascunho' | 'enviado' | null>(null)
   const [clientes, setClientes] = useState<{ id: string; nome: string }[]>([])
-  const [veiculos, setVeiculos] = useState<{ id: string; placa: string; modelo: string }[]>([])
+  type VeiculoOpcao = { id: string; placa: string; modelo: string }
+  // Guarda de qual cliente são os veículos carregados: ao trocar de cliente, a lista some na hora
+  const [veiculosCarregados, setVeiculosCarregados] = useState<{ clienteId: string; lista: VeiculoOpcao[] }>({ clienteId: '', lista: [] })
   const [modalClienteOpen, setModalClienteOpen] = useState(false)
   const [catalogo, setCatalogo] = useState<ItemCatalogo[]>([])
   const [pickerAberto, setPickerAberto] = useState<number | null>(null)
@@ -69,11 +71,14 @@ export default function OrcamentoForm({ orcamento }: OrcamentoFormProps) {
       .then(({ data }) => { if (data) setCatalogo(data) })
   }, [])
 
+  const veiculos = veiculosCarregados.clienteId === form.cliente_id ? veiculosCarregados.lista : []
+
   useEffect(() => {
-    if (!form.cliente_id) { setVeiculos([]); return }
+    const clienteId = form.cliente_id
+    if (!clienteId) return
     const supabase = createClient()
-    supabase.from('veiculos').select('id, placa, modelo').eq('cliente_id', form.cliente_id).then(({ data }) => {
-      if (data) setVeiculos(data)
+    supabase.from('veiculos').select('id, placa, modelo').eq('cliente_id', clienteId).then(({ data }) => {
+      if (data) setVeiculosCarregados({ clienteId, lista: data })
     })
   }, [form.cliente_id])
 

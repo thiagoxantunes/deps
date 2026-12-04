@@ -39,22 +39,27 @@ export default function MovimentacaoModal({ open, onClose, movimentacao, onSaved
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  // Preenche formulário ao abrir em modo edição
-  useEffect(() => {
-    if (!open) return
-    if (movimentacao) {
-      setForm({
-        data: movimentacao.data,
-        descricao: movimentacao.descricao,
-        valor: String(movimentacao.valor),
-        conta_origem_id: movimentacao.conta_origem_id || '',
-        conta_destino_id: movimentacao.conta_destino_id,
-      })
-    } else {
-      setForm({ data: hojeBR(), descricao: '', valor: '', conta_origem_id: '', conta_destino_id: '' })
+  // Preenche o formulário ao abrir (edição ou nova).
+  // Ajuste de estado durante o render (padrão do React), em vez de setState dentro de efeito.
+  const [abertoCom, setAbertoCom] = useState<MovimentacaoItem | null | undefined>(undefined)
+  const alvo = open ? (movimentacao ?? null) : undefined
+  if (alvo !== abertoCom) {
+    setAbertoCom(alvo)
+    if (alvo !== undefined) {
+      if (alvo) {
+        setForm({
+          data: alvo.data,
+          descricao: alvo.descricao,
+          valor: String(alvo.valor),
+          conta_origem_id: alvo.conta_origem_id || '',
+          conta_destino_id: alvo.conta_destino_id,
+        })
+      } else {
+        setForm({ data: hojeBR(), descricao: '', valor: '', conta_origem_id: '', conta_destino_id: '' })
+      }
+      setErrors({})
     }
-    setErrors({})
-  }, [open, movimentacao])
+  }
 
   useEffect(() => {
     if (!open) return

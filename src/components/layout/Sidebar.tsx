@@ -7,10 +7,21 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import NotificacoesDropdown from '@/components/ui/NotificacoesDropdown'
 import type { NotificacaoItem } from '@/types'
+
+const EVENTO_TEMA = 'tema-alterado'
+
+function assinarTema(callback: () => void) {
+  window.addEventListener(EVENTO_TEMA, callback)
+  return () => window.removeEventListener(EVENTO_TEMA, callback)
+}
+
+function temaEscuroAtivo() {
+  return document.documentElement.classList.contains('dark')
+}
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -36,25 +47,24 @@ interface SidebarProps {
 export default function Sidebar({ userEmail, notificacoes = [] }: SidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
-  const [dark, setDark] = useState(false)
+  // O tema vem direto da classe "dark" do <html> (fonte única da verdade)
+  const dark = useSyncExternalStore(assinarTema, temaEscuroAtivo, () => false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem('theme')
     if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      setDark(true)
       document.documentElement.classList.add('dark')
+      window.dispatchEvent(new Event(EVENTO_TEMA))
     }
   }, [])
 
   const toggleDark = () => {
-    setDark(prev => {
-      const next = !prev
-      document.documentElement.classList.toggle('dark', next)
-      localStorage.setItem('theme', next ? 'dark' : 'light')
-      return next
-    })
+    const next = !temaEscuroAtivo()
+    document.documentElement.classList.toggle('dark', next)
+    localStorage.setItem('theme', next ? 'dark' : 'light')
+    window.dispatchEvent(new Event(EVENTO_TEMA))
   }
 
   const handleLogout = async () => {
@@ -64,10 +74,9 @@ export default function Sidebar({ userEmail, notificacoes = [] }: SidebarProps) 
     router.push('/auth/login')
   }
 
-  const notifCount = notificacoes.length
   const recorrentesCount = notificacoes.filter(n => n.tipo === 'recorrente').length
 
-  const NavContent = () => (
+  const navContent = (
     <div className="flex flex-col h-full">
       {/* Logo / Brand */}
       <div className="p-5 border-b border-gray-200 dark:border-gray-700">
@@ -187,7 +196,7 @@ export default function Sidebar({ userEmail, notificacoes = [] }: SidebarProps) 
         'lg:hidden fixed top-0 left-0 h-full w-64 z-40 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transition-transform pt-14',
         mobileOpen ? 'translate-x-0' : '-translate-x-full'
       )}>
-        <NavContent />
+        {navContent}
       </aside>
 
       {/* Desktop sidebar */}
@@ -195,7 +204,7 @@ export default function Sidebar({ userEmail, notificacoes = [] }: SidebarProps) 
         <div className="absolute top-[18px] right-4 z-10">
           <NotificacoesDropdown notificacoes={notificacoes} align="left" />
         </div>
-        <NavContent />
+        {navContent}
       </aside>
     </>
   )
