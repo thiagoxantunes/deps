@@ -70,7 +70,11 @@ export default function DocumentosSection({
       }
 
       const prefix = clienteId ? `cliente_${clienteId}` : `veiculo_${veiculoId}`
-      const path = `${prefix}/${categoriaSelecionada}/${Date.now()}-${file.name}`
+      // Remove acentos e caracteres especiais (o Storage recusa alguns). O nome original fica no banco.
+      const nomeSeguro = file.name
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-zA-Z0-9._-]/g, '_')
+      const path = `${prefix}/${categoriaSelecionada}/${Date.now()}-${nomeSeguro}`
 
       const { error: uploadError } = await supabase.storage
         .from('documentos')

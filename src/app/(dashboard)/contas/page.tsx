@@ -9,28 +9,35 @@ import DashboardFinanceiro from './DashboardFinanceiro'
 import SaldoRealContas from './SaldoRealContas'
 import MovimentacaoButton from './MovimentacaoButton'
 import MovimentacoesHistorico from './MovimentacoesHistorico'
+import { hojeBR } from '@/utils/data'
+import { buscarTodos } from '@/lib/supabase/paginar'
 
 export default async function ContasPage() {
   const supabase = await createClient()
 
-  const inicioDeMes = (() => { const d = new Date(); d.setDate(1); return d.toISOString().split('T')[0] })()
+  const inicioDeMes = hojeBR().slice(0, 8) + '01'
 
   const [
     { data: contas },
-    { data: totalGeral },
-    { data: totalMes },
-    { data: depositosGeral },
-    { data: depositosMes },
+    totalGeral,
+    totalMes,
+    depositosGeral,
+    depositosMes,
   ] = await Promise.all([
     supabase.from('contas_recebimento').select('*').order('created_at'),
-    supabase.from('servicos').select('valor').eq('pagamento_status', 'pago'),
-    supabase.from('servicos').select('valor')
+    // buscarTodos: passa do limite de 1000 linhas do Supabase
+    buscarTodos<{ valor: number | null }>((de, ate) => supabase.from('servicos').select('valor')
+      .eq('pagamento_status', 'pago').order('id').range(de, ate)),
+    // Faturamento do mês pela data do pagamento (igual ao Dashboard)
+    buscarTodos<{ valor: number | null }>((de, ate) => supabase.from('servicos').select('valor')
       .eq('pagamento_status', 'pago')
-      .gte('data_conclusao', inicioDeMes),
+      .gte('data_pagamento', inicioDeMes).order('id').range(de, ate)),
     // Depósitos externos (sem conta de origem) — histórico
-    supabase.from('movimentacoes').select('valor').is('conta_origem_id', null),
+    buscarTodos<{ valor: number | null }>((de, ate) => supabase.from('movimentacoes').select('valor')
+      .is('conta_origem_id', null).order('id').range(de, ate)),
     // Depósitos externos do mês
-    supabase.from('movimentacoes').select('valor').is('conta_origem_id', null).gte('data', inicioDeMes),
+    buscarTodos<{ valor: number | null }>((de, ate) => supabase.from('movimentacoes').select('valor')
+      .is('conta_origem_id', null).gte('data', inicioDeMes).order('id').range(de, ate)),
   ])
 
   const faturamentoTotal = (totalGeral   || []).reduce((s, r) => s + (r.valor || 0), 0)

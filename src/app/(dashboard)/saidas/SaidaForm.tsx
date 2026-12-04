@@ -9,6 +9,7 @@ import Textarea from '@/components/ui/Textarea'
 import Select from '@/components/ui/Select'
 import toast from 'react-hot-toast'
 import { revalidarSaidas } from './actions'
+import { hojeBR } from '@/utils/data'
 
 interface SaidaFormProps {
   saida?: {
@@ -37,7 +38,7 @@ export default function SaidaForm({ saida }: SaidaFormProps) {
   const [loading, setLoading] = useState(false)
   const [contas, setContas] = useState<{ id: string; nome: string; descricao: string | null }[]>([])
   const [form, setForm] = useState({
-    data: saida?.data || new Date().toISOString().split('T')[0],
+    data: saida?.data || hojeBR(),
     horario: saida?.horario || new Date().toTimeString().slice(0, 5),
     descricao: saida?.descricao || '',
     valor: saida?.valor ? String(saida.valor) : '',

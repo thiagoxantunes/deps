@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { formatCurrency } from '@/utils/cn'
 import SaidaDeleteButton from './SaidaDeleteButton'
+import { agoraBR } from '@/utils/data'
 
 const MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
@@ -18,7 +19,7 @@ export default async function SaidasPage({
 }) {
   const params = await searchParams
   const supabase = await createClient()
-  const now = new Date()
+  const now = agoraBR()
 
   const ano = params.ano || String(now.getFullYear())
   const mes = params.mes || String(now.getMonth() + 1)

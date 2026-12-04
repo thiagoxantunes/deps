@@ -14,6 +14,7 @@ import { format, differenceInDays, addMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { formatCurrency, PERIODICIDADE_LABELS, PERIODICIDADE_MESES } from '@/utils/cn'
 import type { ServicoRecorrente } from '@/types'
+import { hojeBR } from '@/utils/data'
 
 interface RecorrentesTableProps {
   servicos: ServicoRecorrente[]
@@ -88,7 +89,7 @@ export default function RecorrentesTable({ servicos: initial }: RecorrentesTable
       tipo_servico: s.tipo_servico,
       descricao: s.descricao || null,
       valor: s.valor || null,
-      data_inicio: new Date().toISOString().split('T')[0],
+      data_inicio: hojeBR(),
       status: 'pendente',
       pagamento_status: 'pendente',
     })

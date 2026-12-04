@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Calendar, CalendarRange } from 'lucide-react'
+import { hojeBR } from '@/utils/data'
 
 const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -40,7 +41,7 @@ export default function RelatorioClient({ mes, ano, dia, de, ate }: Props) {
   const DIAS = Array.from({ length: lastDay }, (_, i) => i + 1)
 
   // ── Navegação modo período ──
-  const hoje = new Date().toISOString().split('T')[0]
+  const hoje = hojeBR()
   const [deVal, setDeVal]   = useState(de || hoje)
   const [ateVal, setAteVal] = useState(ate || hoje)
 

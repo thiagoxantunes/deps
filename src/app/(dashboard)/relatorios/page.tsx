@@ -5,6 +5,9 @@ import RelatorioClient from './RelatorioClient'
 import RelatorioGraficoClient from './RelatorioGraficoClient'
 import ExportarCSVButton from './ExportarCSVButton'
 import { format, startOfMonth, endOfMonth, subMonths, eachDayOfInterval, parseISO } from 'date-fns'
+import { agoraBR } from '@/utils/data'
+import { buscarTodos } from '@/lib/supabase/paginar'
+import type { Servico } from '@/types'
 import { ptBR } from 'date-fns/locale'
 
 export default async function RelatoriosPage({
@@ -13,7 +16,7 @@ export default async function RelatoriosPage({
   searchParams: Promise<{ mes?: string; ano?: string; dia?: string; de?: string; ate?: string }>
 }) {
   const params = await searchParams
-  const now = new Date()
+  const now = agoraBR()
 
   const modoPeriodo = !!(params.de && params.ate)
 
@@ -41,75 +44,79 @@ export default async function RelatoriosPage({
 
   const supabase = await createClient()
 
-  // ── Serviços do período selecionado ──
-  const { data: servicos } = await supabase
-    .from('servicos')
-    .select('*, cliente:clientes(id, nome)')
-    .gte('data_inicio', inicio)
-    .lte('data_inicio', fim)
-    .order('data_inicio', { ascending: false })
+  const evoInicio = format(startOfMonth(subMonths(now, 11)), 'yyyy-MM-dd')
+  const evoFim = format(endOfMonth(now), 'yyyy-MM-dd')
 
-  // ── Dados para o gráfico diário ──
-  // Busca serviços do intervalo completo (mês ou período)
-  const { data: servicosGrafico } = await supabase
-    .from('servicos')
-    .select('data_inicio, valor, pagamento_status')
-    .gte('data_inicio', inicio)
-    .lte('data_inicio', fim)
+  // Serviços ABERTOS no período (por data_inicio): lista, quantidade e a receber.
+  // Receita RECEBIDA é sempre pela data de pagamento, igual ao Dashboard.
+  const [servicos, pagosPeriodo, servicosEvo, pagosEvo] = await Promise.all([
+    buscarTodos<Servico & { cliente: { id: string; nome: string } | null }>((de, ate) => supabase
+      .from('servicos')
+      .select('*, cliente:clientes(id, nome)')
+      .gte('data_inicio', inicio)
+      .lte('data_inicio', fim)
+      .order('data_inicio', { ascending: false })
+      .order('id')
+      .range(de, ate)),
+    buscarTodos<{ valor: number | null; data_pagamento: string }>((de, ate) => supabase
+      .from('servicos')
+      .select('valor, data_pagamento')
+      .eq('pagamento_status', 'pago')
+      .gte('data_pagamento', inicio)
+      .lte('data_pagamento', fim)
+      .order('id')
+      .range(de, ate)),
+    buscarTodos<{ data_inicio: string; valor: number | null; pagamento_status: string; status: string }>((de, ate) => supabase
+      .from('servicos')
+      .select('data_inicio, valor, pagamento_status, status')
+      .gte('data_inicio', evoInicio)
+      .lte('data_inicio', evoFim)
+      .order('id')
+      .range(de, ate)),
+    buscarTodos<{ valor: number | null; data_pagamento: string }>((de, ate) => supabase
+      .from('servicos')
+      .select('valor, data_pagamento')
+      .eq('pagamento_status', 'pago')
+      .gte('data_pagamento', evoInicio)
+      .lte('data_pagamento', evoFim)
+      .order('id')
+      .range(de, ate)),
+  ])
+
+  const soma = (arr: { valor?: number | null }[]) => arr.reduce((a, s) => a + (s.valor || 0), 0)
+
+  const diaInfo = (dayStr: string) => {
+    const abertos = servicos.filter(s => s.data_inicio === dayStr)
+    return {
+      receita: soma(pagosPeriodo.filter(p => p.data_pagamento === dayStr)),
+      a_receber: soma(abertos.filter(s => s.pagamento_status === 'a_receber')),
+      total: abertos.length,
+    }
+  }
 
   // Gera dias do intervalo para o gráfico
-  const diasGrafico = (() => {
-    // Quando é um dia específico: mostra só aquele dia
-    if (dia && !modoPeriodo) {
-      const dayStr = inicio
-      const dayData = (servicosGrafico || []).filter(s => s.data_inicio === dayStr)
-      return [{
-        dia: String(dia).padStart(2, '0'),
-        receita: dayData.filter(s => s.pagamento_status === 'pago').reduce((a, s) => a + (s.valor || 0), 0),
-        a_receber: dayData.filter(s => s.pagamento_status === 'a_receber').reduce((a, s) => a + (s.valor || 0), 0),
-        total: dayData.length,
-      }]
-    }
-
-    // Para mês inteiro ou período personalizado: dia a dia
-    const days = eachDayOfInterval({ start: parseISO(inicio), end: parseISO(fim) })
-    return days.map(d => {
-      const dayStr = format(d, 'yyyy-MM-dd')
-      const dayData = (servicosGrafico || []).filter(s => s.data_inicio === dayStr)
-      const label = modoPeriodo
-        ? format(d, 'dd/MM')
-        : format(d, 'dd')
-      return {
-        dia: label,
-        receita: dayData.filter(s => s.pagamento_status === 'pago').reduce((a, s) => a + (s.valor || 0), 0),
-        a_receber: dayData.filter(s => s.pagamento_status === 'a_receber').reduce((a, s) => a + (s.valor || 0), 0),
-        total: dayData.length,
-      }
-    })
-  })()
+  const diasGrafico = (dia && !modoPeriodo)
+    ? [{ dia: String(dia).padStart(2, '0'), ...diaInfo(inicio) }]
+    : eachDayOfInterval({ start: parseISO(inicio), end: parseISO(fim) }).map(d => ({
+        dia: format(d, modoPeriodo ? 'dd/MM' : 'dd'),
+        ...diaInfo(format(d, 'yyyy-MM-dd')),
+      }))
 
   // ── Últimos 12 meses para o gráfico de evolução mensal ──
-  const evolucao = await Promise.all(
-    Array.from({ length: 12 }, (_, i) => {
-      const d = subMonths(now, 11 - i)
-      const ini = format(startOfMonth(d), 'yyyy-MM-dd')
-      const fin = format(endOfMonth(d), 'yyyy-MM-dd')
-      return supabase
-        .from('servicos')
-        .select('valor, pagamento_status, status')
-        .gte('data_inicio', ini)
-        .lte('data_inicio', fin)
-        .then(({ data }) => ({
-          mes: format(d, 'MMM/yy', { locale: ptBR }),
-          total: (data || []).length,
-          receita: (data || []).filter(s => s.pagamento_status === 'pago').reduce((a, s) => a + (s.valor || 0), 0),
-          a_receber: (data || []).filter(s => s.pagamento_status === 'a_receber').reduce((a, s) => a + (s.valor || 0), 0),
-          concluidos: (data || []).filter(s => s.status === 'concluido').length,
-        }))
-    })
-  )
+  const evolucao = Array.from({ length: 12 }, (_, i) => {
+    const d = subMonths(now, 11 - i)
+    const prefixo = format(d, 'yyyy-MM')
+    const doMes = servicosEvo.filter(s => s.data_inicio.startsWith(prefixo))
+    return {
+      mes: format(d, 'MMM/yy', { locale: ptBR }),
+      total: doMes.length,
+      receita: soma(pagosEvo.filter(p => p.data_pagamento.startsWith(prefixo))),
+      a_receber: soma(doMes.filter(s => s.pagamento_status === 'a_receber')),
+      concluidos: doMes.filter(s => s.status === 'concluido').length,
+    }
+  })
 
-  const lista = servicos || []
+  const lista = servicos
 
   const porTipo = lista.reduce((acc: Record<string, { qtd: number; total: number; recebido: number }>, s) => {
     const tipo = s.tipo_servico
@@ -121,7 +128,10 @@ export default async function RelatoriosPage({
   }, {})
 
   const totalServicos = lista.length
-  const totalRecebido = lista.filter(s => s.pagamento_status === 'pago').reduce((a, s) => a + (s.valor || 0), 0)
+  // Recebido no período = pagamentos com data_pagamento no período (bate com o Dashboard)
+  const totalRecebido = soma(pagosPeriodo)
+  // Na tabela por tipo, "recebido" é dos serviços abertos no período
+  const totalRecebidoLista = lista.filter(s => s.pagamento_status === 'pago').reduce((a, s) => a + (s.valor || 0), 0)
   const totalAReceber = lista.filter(s => s.pagamento_status === 'a_receber').reduce((a, s) => a + (s.valor || 0), 0)
   const totalFaturado = lista.reduce((a, s) => a + (s.valor || 0), 0)
   const concluidos = lista.filter(s => s.status === 'concluido').length
@@ -159,7 +169,7 @@ export default async function RelatoriosPage({
         {[
           { label: 'Serviços no período', value: String(totalServicos), sub: `${concluidos} concluídos`, color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-900/20' },
           { label: 'Faturado', value: formatCurrency(totalFaturado), sub: 'Valor total dos serviços', color: 'text-purple-600', bg: 'bg-purple-50 dark:bg-purple-900/20' },
-          { label: 'Recebido', value: formatCurrency(totalRecebido), sub: 'Pagamentos confirmados', color: 'text-green-600', bg: 'bg-green-50 dark:bg-green-900/20' },
+          { label: 'Recebido', value: formatCurrency(totalRecebido), sub: 'Pagos no período (data do pagamento)', color: 'text-green-600', bg: 'bg-green-50 dark:bg-green-900/20' },
           { label: 'A Receber', value: formatCurrency(totalAReceber), sub: 'Aguardando pagamento', color: 'text-orange-600', bg: 'bg-orange-50 dark:bg-orange-900/20' },
         ].map(card => (
           <div key={card.label} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm">
@@ -216,7 +226,7 @@ export default async function RelatoriosPage({
                   <td className="py-3 font-bold text-gray-900 dark:text-white">Total</td>
                   <td className="py-3 font-bold text-gray-900 dark:text-white">{totalServicos}</td>
                   <td className="py-3 font-bold text-purple-600">{formatCurrency(totalFaturado)}</td>
-                  <td className="py-3 font-bold text-green-600">{formatCurrency(totalRecebido)}</td>
+                  <td className="py-3 font-bold text-green-600">{formatCurrency(totalRecebidoLista)}</td>
                   <td className="py-3 font-bold text-orange-600">{formatCurrency(totalAReceber)}</td>
                 </tr>
               </tfoot>

@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { hojeBR } from '@/utils/data'
 
 export async function revalidarOrcamentos() {
   revalidatePath('/orcamentos')
@@ -112,7 +113,21 @@ export async function aprovarOrcamento(id: string) {
 
   if (fetchError || !orcamento) throw new Error('Orçamento não encontrado')
 
-  if (orcamento.servico_id) throw new Error('Orçamento já foi aprovado')
+  if (orcamento.servico_id || orcamento.status === 'aprovado') throw new Error('Orçamento já foi aprovado')
+
+  // Trava contra clique duplo: só um pedido consegue mudar o status para "aprovado".
+  // O segundo não encontra linha (status já é aprovado) e para aqui.
+  const statusAnterior = orcamento.status
+  const { data: travado, error: travaError } = await supabase
+    .from('orcamentos')
+    .update({ status: 'aprovado', data_aprovacao: new Date().toISOString() })
+    .eq('id', id)
+    .neq('status', 'aprovado')
+    .is('servico_id', null)
+    .select('id')
+
+  if (travaError) throw new Error('Erro ao aprovar orçamento')
+  if (!travado || travado.length === 0) throw new Error('Orçamento já foi aprovado')
 
   // Monta a descrição do serviço a partir dos itens
   const itens = (orcamento.itens || []) as { descricao: string; valor: number }[]
@@ -127,7 +142,7 @@ export async function aprovarOrcamento(id: string) {
     ? itens[0].descricao
     : `Orçamento #${orcamento.numero} (${itens.length} itens)`
 
-  const hoje = new Date().toISOString().split('T')[0]
+  const hoje = hojeBR()
 
   const { data: servico, error: servicoError } = await supabase
     .from('servicos')
@@ -144,15 +159,18 @@ export async function aprovarOrcamento(id: string) {
     .select()
     .single()
 
-  if (servicoError || !servico) throw new Error('Erro ao criar serviço')
+  if (servicoError || !servico) {
+    // Desfaz a trava para permitir tentar de novo
+    await supabase
+      .from('orcamentos')
+      .update({ status: statusAnterior, data_aprovacao: null })
+      .eq('id', id)
+    throw new Error('Erro ao criar serviço')
+  }
 
   const { error: updateError } = await supabase
     .from('orcamentos')
-    .update({
-      status: 'aprovado',
-      data_aprovacao: new Date().toISOString(),
-      servico_id: servico.id,
-    })
+    .update({ servico_id: servico.id })
     .eq('id', id)
 
   if (updateError) throw new Error('Erro ao atualizar orçamento')

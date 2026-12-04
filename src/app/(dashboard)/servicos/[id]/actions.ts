@@ -2,13 +2,14 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { hojeBR } from '@/utils/data'
 
 export async function marcarServicoPago(servicoId: string, contaId: string) {
   if (!contaId) throw new Error('Conta de recebimento obrigatória')
 
   const supabase = await createClient()
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = hojeBR()
 
   // Busca o serviço atual
   const { data: servico, error: fetchError } = await supabase
@@ -80,7 +81,7 @@ export async function desmarcarServicoPago(servicoId: string) {
 
 export async function marcarServicoConcluido(servicoId: string) {
   const supabase = await createClient()
-  const today = new Date().toISOString().split('T')[0]
+  const today = hojeBR()
 
   const { data: servico, error: fetchError } = await supabase
     .from('servicos')

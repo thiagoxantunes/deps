@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/utils/cn'
+import { buscarTodos } from '@/lib/supabase/paginar'
 import { ArrowDownCircle, ArrowUpCircle, Scale, CalendarDays, X } from 'lucide-react'
 
 interface SaldoConta {
@@ -55,28 +56,42 @@ export default function SaldoRealContas() {
     const supabase = createClient()
     const range = buildRange(ano, mes, dia)
 
-    // Monta queries com filtro de período
-    let qEntradas = supabase.from('servicos').select('valor, conta_id').eq('pagamento_status', 'pago')
-    if (range) qEntradas = qEntradas.gte('data_conclusao', range.start).lte('data_conclusao', range.end)
-
-    let qSaidas = supabase.from('saidas').select('valor, conta_id')
-    if (range) qSaidas = qSaidas.gte('data', range.start).lte('data', range.end)
-
-    let qMov = supabase.from('movimentacoes').select('valor, conta_origem_id, conta_destino_id')
-    if (range) qMov = qMov.gte('data', range.start).lte('data', range.end)
+    // Monta queries com filtro de período.
+    // Entradas de serviços contam pela DATA DO PAGAMENTO (igual ao Dashboard).
+    // buscarTodos pagina além do limite de 1000 linhas do Supabase.
+    const qEntradas = (de: number, ate: number) => {
+      let q = supabase.from('servicos').select('valor, conta_id').eq('pagamento_status', 'pago')
+      if (range) q = q.gte('data_pagamento', range.start).lte('data_pagamento', range.end)
+      return q.order('id').range(de, ate)
+    }
+    const qSaidas = (de: number, ate: number) => {
+      let q = supabase.from('saidas').select('valor, conta_id')
+      if (range) q = q.gte('data', range.start).lte('data', range.end)
+      return q.order('id').range(de, ate)
+    }
+    const qMov = (de: number, ate: number) => {
+      let q = supabase.from('movimentacoes').select('valor, conta_origem_id, conta_destino_id')
+      if (range) q = q.gte('data', range.start).lte('data', range.end)
+      return q.order('id').range(de, ate)
+    }
 
     // Busca tudo em paralelo — contas SEM filtro para garantir que todas aparecem
-    const [
-      { data: contas },
-      { data: entradas },
-      { data: saidas },
-      { data: movs },
-    ] = await Promise.all([
-      supabase.from('contas_recebimento').select('id, nome').order('nome'),
-      qEntradas,
-      qSaidas,
-      qMov,
-    ])
+    let contas: { id: string; nome: string }[] | null
+    let entradas: { valor: number | null; conta_id: string | null }[]
+    let saidas: { valor: number | null; conta_id: string | null }[]
+    let movs: { valor: number | null; conta_origem_id: string | null; conta_destino_id: string }[]
+    try {
+      ;[{ data: contas }, entradas, saidas, movs] = await Promise.all([
+        supabase.from('contas_recebimento').select('id, nome').order('nome'),
+        buscarTodos(qEntradas),
+        buscarTodos(qSaidas),
+        buscarTodos(qMov),
+      ])
+    } catch (err) {
+      console.error('Erro ao calcular saldos:', err)
+      setLoading(false)
+      return
+    }
 
     // Acumula valores por conta separando transferências de receitas/despesas reais
     const entradasMap:    Record<string, number> = {}  // serviços pagos + depósitos externos

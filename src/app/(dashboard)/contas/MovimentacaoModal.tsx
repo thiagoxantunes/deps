@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { ArrowRightLeft, X, Check } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
+import { hojeBR } from '@/utils/data'
 
 interface Conta { id: string; nome: string; descricao: string | null }
 
@@ -30,7 +31,7 @@ export default function MovimentacaoModal({ open, onClose, movimentacao, onSaved
   const [contas, setContas] = useState<Conta[]>([])
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({
-    data: new Date().toISOString().split('T')[0],
+    data: hojeBR(),
     descricao: '',
     valor: '',
     conta_origem_id: '',
@@ -50,7 +51,7 @@ export default function MovimentacaoModal({ open, onClose, movimentacao, onSaved
         conta_destino_id: movimentacao.conta_destino_id,
       })
     } else {
-      setForm({ data: new Date().toISOString().split('T')[0], descricao: '', valor: '', conta_origem_id: '', conta_destino_id: '' })
+      setForm({ data: hojeBR(), descricao: '', valor: '', conta_origem_id: '', conta_destino_id: '' })
     }
     setErrors({})
   }, [open, movimentacao])

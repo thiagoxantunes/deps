@@ -6,6 +6,7 @@ import { formatCurrency, ORCAMENTO_STATUS_LABELS, ORCAMENTO_STATUS_COLORS } from
 import Button from '@/components/ui/Button'
 import OrcamentoAcoes from './OrcamentoAcoes'
 import OrcamentoPDFButton from './OrcamentoPDFButton'
+import { hojeBR } from '@/utils/data'
 
 export default async function OrcamentoDetalhePage({
   params,
@@ -30,7 +31,7 @@ export default async function OrcamentoDetalhePage({
   if (!orcamento) notFound()
 
   const itens = (orcamento.itens || []).sort((a: { ordem: number }, b: { ordem: number }) => a.ordem - b.ordem)
-  const hoje = new Date().toISOString().split('T')[0]
+  const hoje = hojeBR()
   const expirado = orcamento.validade && orcamento.validade < hoje && orcamento.status === 'enviado'
   const statusEfetivo = expirado ? 'expirado' : orcamento.status
   const podeEditar = ['rascunho', 'enviado'].includes(orcamento.status)

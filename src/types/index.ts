@@ -44,6 +44,9 @@ export interface Servico {
   pagamento_status: PagamentoStatus
   valor?: number
   forma_pagamento?: FormaPagamento
+  conta_id?: string | null
+  data_pagamento?: string | null
+  comprovante_url?: string | null
   created_at: string
   updated_at: string
   cliente?: Cliente

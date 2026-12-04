@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Search, Eye, X, ClipboardList } from 'lucide-react'
 import { formatCurrency, ORCAMENTO_STATUS_LABELS, ORCAMENTO_STATUS_COLORS } from '@/utils/cn'
 import { format } from 'date-fns'
+import { hojeBR } from '@/utils/data'
 
 interface OrcamentoLista {
   id: string
@@ -55,7 +56,7 @@ export default function OrcamentosTable({ orcamentos, searchQuery, statusFilter 
     startTransition(() => router.push('/orcamentos'))
   }
 
-  const hoje = new Date().toISOString().split('T')[0]
+  const hoje = hojeBR()
 
   return (
     <div className="space-y-4">

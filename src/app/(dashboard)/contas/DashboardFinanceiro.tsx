@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/utils/cn'
+import { buscarTodos } from '@/lib/supabase/paginar'
 import { TrendingUp, TrendingDown, CalendarDays, X, ArrowUpCircle, ArrowDownCircle, Scale } from 'lucide-react'
 
 interface ContaInfo { id: string; nome: string }
@@ -70,39 +71,51 @@ export default function DashboardFinanceiro({ contas }: { contas: ContaInfo[] })
     const supabase = createClient()
     const range = buildDateRange(ano, mes, dia)
 
-    // Busca entradas (servicos pagos)
-    let qEntradas = supabase
-      .from('servicos')
-      .select('valor, conta_id')
-      .eq('pagamento_status', 'pago')
-      .not('conta_id', 'is', null)
-
-    if (range) {
-      qEntradas = qEntradas.gte('data_conclusao', range.start).lte('data_conclusao', range.end)
+    // Busca entradas (servicos pagos), pela DATA DO PAGAMENTO (igual ao Dashboard)
+    const qEntradas = (de: number, ate: number) => {
+      let q = supabase
+        .from('servicos')
+        .select('valor, conta_id')
+        .eq('pagamento_status', 'pago')
+        .not('conta_id', 'is', null)
+      if (range) q = q.gte('data_pagamento', range.start).lte('data_pagamento', range.end)
+      return q.order('id').range(de, ate)
     }
 
     // Busca saídas do período
-    let qSaidas = supabase
-      .from('saidas')
-      .select('valor, conta_id')
-      .not('conta_id', 'is', null)
-
-    if (range) {
-      qSaidas = qSaidas.gte('data', range.start).lte('data', range.end)
+    const qSaidas = (de: number, ate: number) => {
+      let q = supabase
+        .from('saidas')
+        .select('valor, conta_id')
+        .not('conta_id', 'is', null)
+      if (range) q = q.gte('data', range.start).lte('data', range.end)
+      return q.order('id').range(de, ate)
     }
 
     // Busca depósitos externos (conta_origem_id = null → conta como receita)
     // Transferências (conta_origem_id NOT NULL) → não afetam faturamento
-    let qDepositos = supabase
-      .from('movimentacoes')
-      .select('valor, conta_destino_id')
-      .is('conta_origem_id', null)
-
-    if (range) {
-      qDepositos = qDepositos.gte('data', range.start).lte('data', range.end)
+    const qDepositos = (de: number, ate: number) => {
+      let q = supabase
+        .from('movimentacoes')
+        .select('valor, conta_destino_id')
+        .is('conta_origem_id', null)
+      if (range) q = q.gte('data', range.start).lte('data', range.end)
+      return q.order('id').range(de, ate)
     }
 
-    const [{ data: entradas }, { data: saidas }, { data: depositos }] = await Promise.all([qEntradas, qSaidas, qDepositos])
+    // buscarTodos pagina além do limite de 1000 linhas do Supabase
+    let entradas: { valor: number | null; conta_id: string | null }[]
+    let saidas: { valor: number | null; conta_id: string | null }[]
+    let depositos: { valor: number | null; conta_destino_id: string }[]
+    try {
+      ;[entradas, saidas, depositos] = await Promise.all([
+        buscarTodos(qEntradas), buscarTodos(qSaidas), buscarTodos(qDepositos),
+      ])
+    } catch (err) {
+      console.error('Erro ao carregar financeiro:', err)
+      setLoading(false)
+      return
+    }
 
     // Agrupa por conta
     const map: Record<string, { entradas: number; saidas: number; qtdEntradas: number; qtdSaidas: number }> = {}

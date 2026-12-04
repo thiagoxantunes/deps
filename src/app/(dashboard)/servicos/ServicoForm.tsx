@@ -14,6 +14,7 @@ import { CheckCircle, Clock, DollarSign, AlertCircle, UserPlus } from 'lucide-re
 import NovoClienteRapidoModal from '@/components/ui/NovoClienteRapidoModal'
 import SearchableSelect from '@/components/ui/SearchableSelect'
 import { revalidarServicos } from './actions'
+import { hojeBR } from '@/utils/data'
 
 interface ServicoFormProps {
   servico?: Servico
@@ -40,7 +41,7 @@ export default function ServicoForm({ servico, clienteId, veiculoId }: ServicoFo
     veiculo_id: servico?.veiculo_id || veiculoId || '',
     tipo_servico: servico?.tipo_servico || '',
     descricao: servico?.descricao || '',
-    data_inicio: servico?.data_inicio || new Date().toISOString().split('T')[0],
+    data_inicio: servico?.data_inicio || hojeBR(),
     data_conclusao: servico?.data_conclusao || '',
     status: servico?.status || 'pendente',
     pagamento_status: servico?.pagamento_status || 'pendente',
@@ -88,7 +89,7 @@ export default function ServicoForm({ servico, clienteId, veiculoId }: ServicoFo
       if (field === 'status' && value === 'concluido') {
         // Auto-preenche data_conclusao com hoje se ainda não preenchida
         if (!prev.data_conclusao) {
-          next.data_conclusao = new Date().toISOString().split('T')[0]
+          next.data_conclusao = hojeBR()
         }
         // Sugere "a_receber" se tinha valor e ainda não tinha status de pagamento definido
         if (prev.pagamento_status === 'pendente' && prev.valor) {
@@ -121,7 +122,7 @@ export default function ServicoForm({ servico, clienteId, veiculoId }: ServicoFo
 
     const tipoFinal = isCustomTipo ? tipoCustom : form.tipo_servico
     const valorNum = form.valor ? parseFloat(form.valor.replace(',', '.')) : null
-    const hoje = new Date().toISOString().split('T')[0]
+    const hoje = hojeBR()
 
     const data = {
       cliente_id: form.cliente_id,
@@ -135,8 +136,13 @@ export default function ServicoForm({ servico, clienteId, veiculoId }: ServicoFo
       valor: valorNum,
       forma_pagamento: null,
       conta_id: form.conta_id || null,
-      // Se marcado como pago, registra a data do pagamento (data_conclusao se preenchida, senão hoje)
-      data_pagamento: form.pagamento_status === 'pago' ? (form.data_conclusao || hoje) : null,
+      // Pago: mantém a data de pagamento já registrada (editar não muda o mês do faturamento).
+      // Só quando passa a ser pago agora usa data_conclusao ou hoje.
+      data_pagamento: form.pagamento_status === 'pago'
+        ? (servico?.pagamento_status === 'pago' && servico.data_pagamento
+            ? servico.data_pagamento
+            : (form.data_conclusao || hoje))
+        : null,
     }
 
     if (servico) {

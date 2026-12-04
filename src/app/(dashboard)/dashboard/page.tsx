@@ -5,7 +5,8 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Users, FileText, CheckCircle, TrendingUp, TrendingDown, Clock, AlertCircle, DollarSign, Hourglass } from 'lucide-react'
 
 import DashboardNotificacoes from './DashboardNotificacoes'
-import { differenceInDays } from 'date-fns'
+import { differenceInDays, subMonths } from 'date-fns'
+import { agoraBR } from '@/utils/data'
 import { formatCurrency } from '@/utils/cn'
 import Link from 'next/link'
 import { format } from 'date-fns'
@@ -111,8 +112,8 @@ async function getStats(mes: number, ano: number) {
 async function getChartData() {
   const supabase = await createClient()
   const last6Months = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date()
-    d.setMonth(d.getMonth() - i)
+    // subMonths evita o bug do dia 31 (setMonth pulava/repetia meses)
+    const d = subMonths(agoraBR(), i)
     return {
       year: d.getFullYear(),
       month: d.getMonth() + 1,
@@ -152,7 +153,7 @@ export default async function DashboardPage({
   searchParams: Promise<{ mes?: string; ano?: string }>
 }) {
   const params = await searchParams
-  const agora = new Date()
+  const agora = agoraBR()
   const mes = params.mes ? parseInt(params.mes) : agora.getMonth() + 1
   const ano = params.ano ? parseInt(params.ano) : agora.getFullYear()
 
