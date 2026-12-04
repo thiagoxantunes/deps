@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gerar Ícones PWA — Despachante</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f9fafb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 32px;
+    }
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.10);
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+    }
+    h1 { font-size: 22px; font-weight: 700; color: #111; margin-bottom: 6px; }
+    p  { font-size: 14px; color: #6b7280; margin-bottom: 28px; }
+    .preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+    .preview canvas {
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      width: 52px;
+      height: 52px;
+    }
+    .preview span {
+      font-size: 10px;
+      color: #9ca3af;
+      display: block;
+      margin-top: 3px;
+    }
+    .item { display: flex; flex-direction: column; align-items: center; }
+    button {
+      padding: 14px 32px;
+      background: #f97316;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      transition: background .15s;
+    }
+    button:hover { background: #ea6c0a; }
+    .info {
+      margin-top: 20px;
+      background: #fff7ed;
+      border-radius: 10px;
+      padding: 14px 16px;
+      text-align: left;
+      font-size: 13px;
+      color: #92400e;
+      line-height: 1.7;
+    }
+    .info strong { color: #c2410c; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>Gerador de Ícones PWA</h1>
+  <p>Ícones para instalação do app no Android</p>
+
+  <div class="preview" id="preview"></div>
+
+  <button onclick="downloadAll()">⬇ Baixar Todos os Ícones</button>
+
+  <div class="info">
+    <strong>Após baixar:</strong><br>
+    1. Crie a pasta <code>public/icons/</code> no projeto<br>
+    2. Mova todos os arquivos <code>icon-*.png</code> para lá<br>
+    3. Faça deploy no Vercel
+  </div>
+</div>
+
+<script>
+  const sizes = [72, 96, 128, 144, 152, 192, 384, 512]
+
+  function drawIcon(size) {
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+
+    const r = size * 0.18
+
+    // Fundo laranja com cantos arredondados
+    ctx.beginPath()
+    ctx.moveTo(r, 0)
+    ctx.arcTo(size, 0, size, size, r)
+    ctx.arcTo(size, size, 0, size, r)
+    ctx.arcTo(0, size, 0, 0, r)
+    ctx.arcTo(0, 0, size, 0, r)
+    ctx.closePath()
+    ctx.fillStyle = '#f97316'
+    ctx.fill()
+
+    // Círculo branco suave atrás das letras
+    ctx.beginPath()
+    ctx.arc(size / 2, size / 2, size * 0.33, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(255,255,255,0.15)'
+    ctx.fill()
+
+    // Letras "TA"
+    ctx.fillStyle = 'white'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = `bold ${Math.round(size * 0.38)}px Arial, sans-serif`
+    ctx.shadowColor = 'rgba(0,0,0,0.15)'
+    ctx.shadowBlur = size * 0.04
+    ctx.fillText('TA', size / 2, size / 2 + size * 0.01)
+
+    return canvas
+  }
+
+  // Pré-visualização
+  sizes.forEach(size => {
+    const div = document.createElement('div')
+    div.className = 'item'
+    const c = drawIcon(size)
+    const label = document.createElement('span')
+    label.textContent = size + 'px'
+    div.appendChild(c)
+    div.appendChild(label)
+    document.getElementById('preview').appendChild(div)
+  })
+
+  function downloadAll() {
+    sizes.forEach((size, i) => {
+      setTimeout(() => {
+        const canvas = drawIcon(size)
+        canvas.toBlob(blob => {
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = `icon-${size}.png`
+          a.click()
+          URL.revokeObjectURL(url)
+        }, 'image/png')
+      }, i * 150)
+    })
+  }
+</script>
+</body>
+</html>
