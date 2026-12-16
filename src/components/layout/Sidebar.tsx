@@ -10,6 +10,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import NotificacoesDropdown from '@/components/ui/NotificacoesDropdown'
+import { BotaoInstalarApp } from '@/components/InstalarApp'
 import type { NotificacaoItem } from '@/types'
 
 const EVENTO_TEMA = 'tema-alterado'
@@ -136,6 +137,7 @@ export default function Sidebar({ userEmail, notificacoes = [] }: SidebarProps) 
             {userEmail}
           </div>
         )}
+        <BotaoInstalarApp aoClicar={() => setMobileOpen(false)} />
         <button
           onClick={toggleDark}
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 w-full transition-colors"
