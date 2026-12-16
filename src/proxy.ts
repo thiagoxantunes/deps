@@ -1,11 +1,26 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { HOST_ADMIN, HOST_SITE } from '@/lib/site'
 
 // Páginas e arquivos públicos: não precisam consultar o login
 const PUBLICO = /^\/(?:$|robots\.txt$|sitemap\.xml$|opengraph-image|twitter-image)/
 
 export async function proxy(request: NextRequest) {
-  if (PUBLICO.test(request.nextUrl.pathname)) return NextResponse.next()
+  const caminho = request.nextUrl.pathname
+  const host = (request.headers.get('host') ?? '').split(':')[0].toLowerCase()
+
+  if (host === HOST_ADMIN) {
+    // Sistema interno: sem landing e fora do Google
+    if (caminho === '/') return NextResponse.redirect(new URL('/dashboard', request.url))
+    if (caminho === '/robots.txt') {
+      return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } })
+    }
+  } else if (PUBLICO.test(caminho)) {
+    return NextResponse.next()
+  } else if (host === HOST_SITE) {
+    // Landing: nenhum caminho leva ao sistema (vira "página não encontrada")
+    return NextResponse.rewrite(new URL('/_sem-pagina', request.url))
+  }
 
   let supabaseResponse = NextResponse.next({ request })
 

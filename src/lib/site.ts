@@ -1,10 +1,14 @@
-/** Domínio próprio do site */
+/** Domínio próprio */
 export const DOMINIO = 'thiagoantunes.com.br'
+/** Subdomínio da landing page (só a página pública) */
+export const HOST_SITE = `despachante.${DOMINIO}`
+/** Subdomínio do sistema interno (login e painel) */
+export const HOST_ADMIN = `admin.${DOMINIO}`
 
-/** Endereço público do site: o domínio próprio em produção; nas prévias e no PC, o endereço delas */
+/** Endereço público do site: a landing em produção; nas prévias e no PC, o endereço delas */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL
   || (process.env.VERCEL_ENV === 'production'
-    ? `https://${DOMINIO}`
+    ? `https://${HOST_SITE}`
     : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
 
 export const NOME_EMPRESA = 'Thiago Antunes Assessoria de Trânsito'

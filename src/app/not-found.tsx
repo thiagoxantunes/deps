@@ -1,8 +1,14 @@
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import Button from '@/components/ui/Button'
 import { Home } from 'lucide-react'
+import { HOST_SITE } from '@/lib/site'
 
-export default function NotFound() {
+export default async function NotFound() {
+  // Na landing o botão volta ao início; no sistema, ao dashboard
+  const host = ((await headers()).get('host') ?? '').split(':')[0].toLowerCase()
+  const naLanding = host === HOST_SITE
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
       <div className="text-center">
@@ -11,10 +17,10 @@ export default function NotFound() {
         <p className="text-gray-500 dark:text-gray-400 mt-2 mb-8">
           A página que você procura não existe ou foi movida.
         </p>
-        <Link href="/dashboard">
+        <Link href={naLanding ? '/' : '/dashboard'}>
           <Button>
             <Home className="w-4 h-4" />
-            Ir para o Dashboard
+            {naLanding ? 'Voltar ao início' : 'Ir para o Dashboard'}
           </Button>
         </Link>
       </div>

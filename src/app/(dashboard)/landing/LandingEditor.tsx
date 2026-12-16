@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react'
 import { Plus, Trash2, Save, RefreshCw, ExternalLink } from 'lucide-react'
 import toast from 'react-hot-toast'
-import Link from 'next/link'
 import { LANDING_DEFAULTS, mesclarLanding, type LandingData, type LandingService } from '@/lib/landing'
 
 type Service = LandingService
@@ -19,7 +18,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'stats', label: 'Estatísticas', icon: '📊' },
 ]
 
-export default function LandingEditor() {
+export default function LandingEditor({ siteUrl }: { siteUrl: string }) {
   const [data, setData] = useState<LandingData>(DEFAULTS)
   const [tab, setTab] = useState<Tab>('contato')
   const [saving, setSaving] = useState(false)
@@ -105,14 +104,15 @@ export default function LandingEditor() {
           >
             Restaurar padrão
           </button>
-          <Link
-            href="/"
+          <a
+            href={siteUrl}
             target="_blank"
+            rel="noopener noreferrer"
             className="flex items-center gap-1.5 px-3 py-2 text-sm text-blue-600 dark:text-blue-400 border border-blue-300 dark:border-blue-700 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
           >
             <ExternalLink className="w-4 h-4" />
             Ver site
-          </Link>
+          </a>
           <button
             onClick={save}
             disabled={saving}

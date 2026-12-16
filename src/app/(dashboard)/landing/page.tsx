@@ -3,6 +3,7 @@ import { Globe } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import LandingEditor from './LandingEditor'
+import { SITE_URL } from '@/lib/site'
 
 export default async function LandingPageAdmin() {
   const supabase = await createClient()
@@ -27,7 +28,7 @@ export default async function LandingPageAdmin() {
         </div>
       </div>
 
-      <LandingEditor />
+      <LandingEditor siteUrl={SITE_URL} />
     </div>
   )
 }
