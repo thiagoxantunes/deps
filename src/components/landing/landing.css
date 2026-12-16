@@ -1,63 +1,99 @@
-/* Estilos da landing page pública (/) */
+/* Landing page pública — identidade "sinal de trânsito": papel creme, tinta preta,
+   laranja do cone, placa Mercosul e contornos grossos com sombra chapada */
 
 body:has(.lp) {
-  background: #09090b;
+  background: #f5f0e6;
 }
 
 .lp {
-  --lp-orange: #ff6b00;
-  --lp-amber: #ffb020;
+  --lp-papel: #f5f0e6;
+  --lp-tinta: #0d0d0d;
+  --lp-laranja: #ff5a00;
+  --lp-azul: #0b3ea8;
+  --lp-verde: #25d366;
   font-family: var(--font-lp-body), system-ui, sans-serif;
+  color: var(--lp-tinta);
 }
 
 .lp ::selection {
-  background: #ff6b00;
+  background: var(--lp-laranja);
   color: #fff;
 }
 
+/* Títulos condensados em caixa alta */
 .lp-display {
-  font-family: var(--font-lp-display), var(--font-lp-body), system-ui, sans-serif;
-  letter-spacing: -0.03em;
+  font-family: var(--font-lp-display), Impact, 'Arial Narrow', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 0.95;
 }
 
-.lp-gradient-text {
-  background: linear-gradient(100deg, #ffb020 0%, #ff6b00 55%, #ff3d00 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
+/* Letras da placa e rótulos técnicos */
+.lp-placa-fonte {
+  font-family: var(--font-lp-placa), 'Arial Narrow', sans-serif;
+}
+
+/* Texto só com contorno */
+.lp-contorno {
   color: transparent;
+  -webkit-text-stroke: 2px var(--lp-tinta);
+}
+.lp-contorno-claro {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(245, 240, 230, 0.55);
 }
 
-/* Grade de fundo que some nas bordas */
-.lp-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+/* Caixa com borda grossa e sombra chapada (neo-brutalismo) */
+.lp-caixa {
+  border: 3px solid var(--lp-tinta);
+  box-shadow: 6px 6px 0 var(--lp-tinta);
+}
+.lp-botao {
+  border: 3px solid var(--lp-tinta);
+  box-shadow: 4px 4px 0 var(--lp-tinta);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
+}
+.lp-botao:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--lp-tinta);
+}
+.lp-botao:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--lp-tinta);
 }
 
-/* Ruído leve por cima de áreas grandes */
-.lp-noise::after {
+/* Faixa zebrada de obra */
+.lp-zebra {
+  background: repeating-linear-gradient(-45deg, var(--lp-tinta) 0 22px, var(--lp-laranja) 22px 44px);
+}
+@keyframes lp-zebra-anda {
+  to { background-position: 62.2px 0; }
+}
+.lp-zebra-anda {
+  animation: lp-zebra-anda 1.6s linear infinite;
+}
+
+/* Grão de papel */
+.lp-grao::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.06;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.08;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Borda com brilho (cartões) */
-.lp-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-.lp-card:hover {
-  border-color: rgba(255, 107, 0, 0.45);
+/* Pontilhado de fundo */
+.lp-pontos {
+  background-image: radial-gradient(rgba(13, 13, 13, 0.16) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
 }
 
-/* ── Entrada do topo (só CSS, sem esperar JS) ── */
+/* ── Entrada do topo (só CSS) ── */
 @keyframes lp-sobe {
-  from { opacity: 0; transform: translateY(22px); }
+  from { opacity: 0; transform: translateY(26px); }
   to   { opacity: 1; transform: none; }
 }
 .lp-entra {
@@ -65,49 +101,100 @@ body:has(.lp) {
   animation-delay: var(--d, 0ms);
 }
 
-/* ── Aparecer ao rolar (ativado pelo componente Revelar) ── */
+/* Palavras do título subindo de dentro de uma máscara */
+@keyframes lp-palavra {
+  from { transform: translateY(105%) rotate(4deg); }
+  to   { transform: none; }
+}
+.lp-linha {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.04em;
+}
+.lp-linha > span {
+  display: inline-block;
+  animation: lp-palavra 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Carimbo laranja batendo */
+@keyframes lp-carimbo {
+  0%   { opacity: 0; transform: scale(1.8) rotate(-12deg); }
+  60%  { opacity: 1; transform: scale(0.94) rotate(-3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+}
+.lp-carimbo {
+  display: inline-block;
+  animation: lp-carimbo 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* ── Aparecer ao rolar (componente Revelar) ── */
 html.lp-js [data-revelar] {
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(34px);
   transition:
     opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.25s ease;
-  transition-delay: var(--d, 0ms), var(--d, 0ms), 0ms;
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--d, 0ms);
 }
 html.lp-js [data-revelar][data-visivel] {
   opacity: 1;
   transform: none;
 }
 
-/* ── Flutuar ── */
-@keyframes lp-flutua {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-10px); }
+/* ── Selo girando ── */
+@keyframes lp-gira {
+  to { transform: rotate(360deg); }
 }
-.lp-flutua { animation: lp-flutua 6s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+.lp-gira { animation: lp-gira 18s linear infinite; }
 
-/* ── Mensagens do chat aparecendo ── */
-@keyframes lp-msg {
-  from { opacity: 0; transform: translateY(10px) scale(0.96); }
-  to   { opacity: 1; transform: none; }
-}
-.lp-msg {
-  animation: lp-msg 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: var(--d, 0ms);
-}
-
-/* ── Faixa de serviços rolando ── */
+/* ── Faixas rolando ── */
 @keyframes lp-marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
 }
-.lp-marquee {
-  animation: lp-marquee 40s linear infinite;
+@keyframes lp-marquee-volta {
+  from { transform: translateX(-50%); }
+  to   { transform: translateX(0); }
 }
-.lp-marquee-wrap:hover .lp-marquee { animation-play-state: paused; }
-.lp-marquee-wrap {
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+.lp-marquee { animation: lp-marquee var(--dur, 30s) linear infinite; }
+.lp-marquee-volta { animation: lp-marquee-volta var(--dur, 30s) linear infinite; }
+
+/* ── Lista de serviços: faixa laranja sobe no hover ── */
+.lp-linha-servico {
+  position: relative;
+  isolation: isolate;
+}
+.lp-linha-servico::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--lp-laranja);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lp-linha-servico:hover::before,
+.lp-linha-servico:focus-visible::before {
+  transform: scaleY(1);
+}
+.lp-linha-servico:hover .lp-seta,
+.lp-linha-servico:focus-visible .lp-seta {
+  transform: rotate(-45deg);
+  background: var(--lp-tinta);
+  color: var(--lp-laranja);
+}
+
+/* ── Estrada do "como funciona" (progresso vem do componente Estrada) ── */
+.lp-estrada-faixa {
+  background: repeating-linear-gradient(90deg, #f5f0e6 0 34px, transparent 34px 60px);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+}
+.lp-estrada-carro {
+  left: calc(0.75rem + var(--p, 0) * (100% - 13.5rem));
 }
 
 /* ── Ponto pulsando ── */
@@ -117,27 +204,21 @@ html.lp-js [data-revelar][data-visivel] {
 }
 .lp-ping { animation: lp-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
 
-/* ── Carrossel: troca de destaque e barra de progresso ── */
-.lp-slide > * {
-  animation: lp-sobe 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+@keyframes lp-ping-suave {
+  0%   { transform: scale(1); opacity: 0.45; }
+  70%, 100% { transform: scale(1.45); opacity: 0; }
 }
-.lp-slide > *:nth-child(2) { animation-delay: 60ms; }
-.lp-slide > *:nth-child(3) { animation-delay: 120ms; }
-.lp-slide > *:nth-child(4) { animation-delay: 180ms; }
+.lp-ping-suave { animation: lp-ping-suave 2.6s ease-out infinite; }
 
-@keyframes lp-progresso {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
+/* Cursor piscando na placa */
+@keyframes lp-pisca {
+  50% { opacity: 0; }
 }
-.lp-progresso {
-  transform-origin: left;
-  animation: lp-progresso var(--dur, 5s) linear both;
-}
-.lp-pausado .lp-progresso { animation-play-state: paused; }
+.lp-pisca { animation: lp-pisca 1s steps(1) infinite; }
 
-/* Mapa escuro */
+/* Mapa em preto e branco */
 .lp-mapa {
-  filter: invert(90%) hue-rotate(180deg) saturate(0.6) brightness(0.95);
+  filter: grayscale(1) contrast(1.05);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -148,9 +229,3 @@ html.lp-js [data-revelar][data-visivel] {
   }
   html.lp-js [data-revelar] { opacity: 1; transform: none; }
 }
-
-@keyframes lp-ping-suave {
-  0%   { transform: scale(1); opacity: 0.45; }
-  70%, 100% { transform: scale(1.45); opacity: 0; }
-}
-.lp-ping-suave { animation: lp-ping-suave 2.6s ease-out infinite; }

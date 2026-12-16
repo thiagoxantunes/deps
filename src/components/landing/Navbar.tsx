@@ -8,8 +8,8 @@ import IconeWhatsApp from './IconeWhatsApp'
 const LINKS = [
   { href: '#servicos', label: 'Serviços' },
   { href: '#como-funciona', label: 'Como funciona' },
-  { href: '#contato', label: 'Contato' },
-  { href: '#localizacao', label: 'Localização' },
+  { href: '#contato', label: 'Orçamento' },
+  { href: '#localizacao', label: 'Onde estamos' },
 ]
 
 export default function Navbar({ waHref }: { waHref: string }) {
@@ -17,35 +17,29 @@ export default function Navbar({ waHref }: { waHref: string }) {
   const [aberto, setAberto] = useState(false)
 
   useEffect(() => {
-    const aoRolar = () => setRolou(window.scrollY > 16)
-
+    const aoRolar = () => setRolou(window.scrollY > 40)
     window.addEventListener('scroll', aoRolar, { passive: true })
     return () => window.removeEventListener('scroll', aoRolar)
   }, [])
 
-  const fundo = rolou || aberto
+  const destacado = rolou || aberto
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4">
+    <header className={`fixed inset-x-0 z-50 px-3 transition-all duration-300 sm:px-6 ${rolou ? 'top-3' : 'top-12'}`}>
       <nav
-        className={`mx-auto max-w-6xl rounded-2xl border transition-all duration-300 ${
-          fundo
-            ? 'border-white/10 bg-zinc-950/75 shadow-2xl shadow-black/40 backdrop-blur-xl'
-            : 'border-transparent bg-transparent'
+        className={`mx-auto max-w-6xl rounded-2xl border-[3px] transition-all duration-300 ${
+          destacado ? 'border-[#0d0d0d] bg-[#f5f0e6] shadow-[5px_5px_0_#0d0d0d]' : 'border-transparent bg-transparent'
         }`}
       >
-        <div className="flex items-center justify-between gap-4 px-4 py-3">
+        <div className="flex items-center justify-between gap-4 px-3 py-2.5 sm:px-4">
           <a href="#topo" aria-label="Início" onClick={() => setAberto(false)}>
             <Logo />
           </a>
 
-          <ul className="hidden md:flex items-center gap-1">
+          <ul className="hidden items-center gap-1 md:flex">
             {LINKS.map(l => (
               <li key={l.href}>
-                <a
-                  href={l.href}
-                  className="rounded-full px-3.5 py-2 text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white transition-colors"
-                >
+                <a href={l.href} className="rounded-full px-3.5 py-2 text-sm font-semibold transition-colors hover:bg-[#0d0d0d] hover:text-[#f5f0e6]">
                   {l.label}
                 </a>
               </li>
@@ -57,33 +51,29 @@ export default function Navbar({ waHref }: { waHref: string }) {
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-black hover:brightness-110 transition"
+              className="lp-botao hidden items-center gap-2 rounded-full bg-[#25d366] px-4 py-2 text-sm font-bold sm:inline-flex"
             >
-              <IconeWhatsApp className="w-4 h-4" />
-              Fale conosco
+              <IconeWhatsApp className="h-4 w-4" />
+              Chamar agora
             </a>
             <button
               type="button"
               onClick={() => setAberto(a => !a)}
-              className="md:hidden rounded-xl p-2 text-zinc-200 hover:bg-white/10"
+              className="rounded-xl border-2 border-[#0d0d0d] bg-[#f5f0e6] p-2 md:hidden"
               aria-label={aberto ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={aberto}
             >
-              {aberto ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {aberto ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
         {aberto && (
-          <div className="md:hidden border-t border-white/10 px-4 pb-4 pt-2">
+          <div className="border-t-[3px] border-[#0d0d0d] px-3 pb-4 pt-2 md:hidden">
             <ul className="flex flex-col">
               {LINKS.map(l => (
                 <li key={l.href}>
-                  <a
-                    href={l.href}
-                    onClick={() => setAberto(false)}
-                    className="block rounded-xl px-3 py-3 text-base font-medium text-zinc-200 hover:bg-white/5"
-                  >
+                  <a href={l.href} onClick={() => setAberto(false)} className="lp-display block py-2.5 text-3xl">
                     {l.label}
                   </a>
                 </li>
@@ -93,9 +83,9 @@ export default function Navbar({ waHref }: { waHref: string }) {
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-black"
+              className="lp-botao mt-3 flex items-center justify-center gap-2 rounded-xl bg-[#25d366] px-4 py-3 text-sm font-bold"
             >
-              <IconeWhatsApp className="w-4 h-4" />
+              <IconeWhatsApp className="h-4 w-4" />
               Chamar no WhatsApp
             </a>
           </div>

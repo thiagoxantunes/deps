@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 
 // Na landing o zoom fica liberado (no sistema continua travado)
 export const viewport: Viewport = {
-  themeColor: '#09090b',
+  themeColor: '#0d0d0d',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
