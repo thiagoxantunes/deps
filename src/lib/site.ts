@@ -1,7 +1,7 @@
 /** Domínio próprio */
 export const DOMINIO = 'thiagoantunes.com.br'
-/** Subdomínio da landing page (só a página pública) */
-export const HOST_SITE = `despachante.${DOMINIO}`
+/** Endereço da landing page (só a página pública): o domínio principal */
+export const HOST_SITE = DOMINIO
 /** Subdomínio do sistema interno (login e painel) */
 export const HOST_ADMIN = `admin.${DOMINIO}`
 
