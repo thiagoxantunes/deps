@@ -1,6 +1,11 @@
-/** Endereço público do site (a Vercel informa o domínio de produção) */
+/** Domínio próprio do site */
+export const DOMINIO = 'thiagoantunes.com.br'
+
+/** Endereço público do site: o domínio próprio em produção; nas prévias e no PC, o endereço delas */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL
-  || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')
+  || (process.env.VERCEL_ENV === 'production'
+    ? `https://${DOMINIO}`
+    : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
 
 export const NOME_EMPRESA = 'Thiago Antunes Assessoria de Trânsito'
 
